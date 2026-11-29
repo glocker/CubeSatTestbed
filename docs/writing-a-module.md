@@ -240,7 +240,8 @@ def answer_request(self, request: ModuleRequest, *, now: VirtualTime) -> dict[st
 
 Return one value per field of the reply packet, keyed by field name as in `telemetry()`,
 or `None` to stay silent (the requester then times out). `request` carries the request's
-name, its payload, and who asked (`source`, `source_address`). The hook is optional: a
+name, its payload (without the CRC32 trailer of a CRC32 request), and who asked
+(`source`, `source_address`). The hook is optional: a
 module without it answers every request with its current `telemetry()`, which is what a
 "poll my housekeeping" request needs. The reply is encoded through the reply packet's
 layout and sent on the bus, addressed back to the requester. libcsp's standard services

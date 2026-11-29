@@ -681,8 +681,10 @@ scenario can ask it.
 
 **The reply** goes back as `csp_sendto_reply(..., CSP_O_SAME)` sends it: to the requester,
 destination port = the request's source port, source port = the request's destination port,
-with the request's priority and flags. A request with the CRC32 flag is answered with a
-fresh CRC32 over the reply's payload (libcsp `v2.1` accepts the payload-only form); a request
+with the request's priority and flags. A request with the CRC32 flag is matched on its
+payload without the trailer (so `payload_hex` tells requests apart with or without CRC32, and
+`answer_request` sees the bare request), and answered with a fresh CRC32 over the reply's
+payload (libcsp `v2.1` accepts the payload-only form); a request
 asking for HMAC, XTEA or RDP is not answered and is reported as a dropped packet
 (`reason=unanswerable`), never ignored silently. The setup is refused when a request or
 service port is also where the node takes a command or sends telemetry from.

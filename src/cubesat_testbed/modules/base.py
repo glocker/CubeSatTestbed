@@ -54,7 +54,7 @@ class ModuleRequest:
     request: str
     """The request's name under ``[nodes.<node>.requests]``."""
     payload: bytes
-    """The request's payload as it arrived (CSP payload, any trailer included)."""
+    """The request's payload: the CSP payload without the CRC32 trailer a CRC32 request carries."""
     source: str | None
     """The requesting node's name, or ``None`` for an address the setup does not name."""
     source_address: int

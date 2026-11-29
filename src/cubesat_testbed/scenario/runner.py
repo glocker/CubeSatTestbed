@@ -937,7 +937,13 @@ class ScenarioRunner:
             self._send_reply(fields, data)
             return True
 
-        route = self._request_route_for(fields.destination, fields.destination_port, packet.payload)
+        # A CRC32 request carries a 4-byte trailer; the request itself is what comes before
+        # it, both for telling requests apart by payload_hex and for the module to read.
+        try:
+            request_data = strip_crc32(packet.payload, fields.flags)
+        except ServiceRequestError:
+            request_data = packet.payload  # too short for its flag; matched as it is
+        route = self._request_route_for(fields.destination, fields.destination_port, request_data)
         if route is None or not route.simulated:
             return False
         module = self.runtime.module(route.node_name)
@@ -953,7 +959,7 @@ class ScenarioRunner:
             values = module.answer_request(
                 ModuleRequest(
                     request=route.request,
-                    payload=packet.payload,
+                    payload=request_data,
                     source=source_names.get(fields.source),
                     source_address=fields.source,
                 ),

@@ -151,6 +151,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A configured request sent with the CRC32 flag is matched on its payload without the 4-byte
+  trailer, and `answer_request` gets the payload without it. Before, two requests on one port told
+  apart by `payload_hex` were not recognised at all with CRC32, and the node never answered.
 - A packet that matches no route and uses port 1, 3, 5 or 6 is warned about and traced as
   `unrouted` again, unless it really is a service request or reply (its other port is ephemeral,
   17-63). The request/reply support briefly took every such packet for service traffic, so a

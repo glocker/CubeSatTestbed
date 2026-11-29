@@ -769,3 +769,53 @@ def test_a_configured_request_port_needs_an_ephemeral_peer_port_too(
         _on_bus(monkeypatch, _ReplyingBus(_frames(fields, b"\x01"), answer=False))
         _run(setup, "  - {action: wait, virtual_time: 1s}\n")
         assert (_route_warnings(recwarn) == []) is quiet, fields
+
+
+# --- bug 19: a CRC32 request is matched without its trailer -------------------------------------
+
+TWO_REQUESTS_ON_ONE_PORT = (
+    HOUSEKEEPING
+    + """
+[nodes.eps.requests.get_status]
+port = 8
+payload_hex = "02"
+reply = "status"
+
+[nodes.eps.packets.status]
+periodic = false
+
+[nodes.eps.packets.status.fields.battery_percent]
+offset = 0
+length = 4
+type = "float"
+"""
+)
+
+
+@pytest.mark.parametrize(
+    ("request_byte", "request_name", "reply_length"),
+    [(b"\x01", "get_housekeeping", 13), (b"\x02", "get_status", 4)],
+)
+def test_a_crc32_request_is_told_apart_by_its_payload_without_the_trailer(
+    monkeypatch: pytest.MonkeyPatch,
+    answering_eps: list[ModuleRequest],
+    request_byte: bytes,
+    request_name: str,
+    reply_length: int,
+) -> None:
+    request = CspFields(2, 1, 2, 8, 23, flags=0x01)
+    trailer = crc32c(request_byte).to_bytes(4, "big")
+    bus = _ReplyingBus(_frames(request, request_byte + trailer), answer=False)
+    _on_bus(monkeypatch, bus)
+
+    _run(
+        SIMULATED_EPS_REAL_OBC.replace('"generic_eps"', '"answering_eps"')
+        + TWO_REQUESTS_ON_ONE_PORT,
+        "  - {action: wait, virtual_time: 1s}\n",
+    )
+
+    assert [(r.request, r.payload) for r in answering_eps] == [(request_name, request_byte)]
+    ((fields, payload),) = _replies(bus)
+    assert fields.flags == 0x01
+    assert len(payload) == reply_length + 4  # the reply carries a fresh CRC32 of its own
+    assert payload[-4:] == crc32c(payload[:-4]).to_bytes(4, "big")
