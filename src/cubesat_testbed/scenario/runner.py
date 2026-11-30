@@ -65,6 +65,7 @@ from cubesat_testbed.protocol.csp_services import (
     decode_uint32_reply,
     service_reply_data,
     strip_crc32,
+    verify_crc32,
 )
 from cubesat_testbed.protocol.csp_v2 import (
     CSP_V2_DEFAULT_MAX_PACKET_BYTES,
@@ -720,14 +721,14 @@ class ScenarioRunner:
         try:
             self._send_packet(
                 CspFields(
-                    priority=2,
+                    priority=step.priority,
                     source=source.address,
                     destination=target.address,
                     destination_port=port,
                     source_port=ephemeral,
-                    flags=0,
+                    flags=step.flags,
                 ),
-                payload,
+                append_crc32(payload, step.flags),
             )
             self._run_current_events()
             deadline = pending.sent_at + step.timeout
@@ -801,7 +802,7 @@ class ScenarioRunner:
             assert pending.received_at is not None
             after = _seconds(pending.received_at - pending.sent_at)
             try:
-                data = strip_crc32(pending.payload, pending.flags)
+                data = verify_crc32(pending.payload, pending.flags)
                 if step.service == "ping":
                     passed = data == payload
                     detail = (

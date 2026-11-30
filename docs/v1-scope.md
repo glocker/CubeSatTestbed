@@ -702,13 +702,16 @@ swapped:
   target: eps
   service: ping            # or uptime / memfree / buf_free, or `request: get_housekeeping`
   payload_hex: "00010203"  # optional; ping defaults to 00 01 02 03, a request to its payload_hex
+  priority: 2              # optional, 0-3 (default 2)
+  flags: 0x01              # optional; only CRC32: a CRC32 trailer goes on the request
   timeout: 500ms
   expect:                  # optional: checks on decoded reply fields
     - {field: "cell_voltages_v[1]", op: ">", value: 3.5}
 ```
 
 It reports one result for the reply itself (FAIL: "no reply from eps within 0.500000 s";
-for `ping` also when the echo differs) and one per `expect` entry (`uptime_s`,
+for `ping` also when the echo differs; for a reply carrying the CRC32 flag also when its trailer
+is wrong, checked over the payload as libcsp `v2.1` computes it) and one per `expect` entry (`uptime_s`,
 `memfree_bytes` and `buf_free` are the fields of the value services' replies). They count
 in the summary, `--json`, JUnit and the HTML report, where each links to the reply frame.
 `--trace` names every request and reply frame (`request ping to eps`, `reply uptime from eps

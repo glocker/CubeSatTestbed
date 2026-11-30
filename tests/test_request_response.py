@@ -819,3 +819,89 @@ def test_a_crc32_request_is_told_apart_by_its_payload_without_the_trailer(
     assert fields.flags == 0x01
     assert len(payload) == reply_length + 4  # the reply carries a fresh CRC32 of its own
     assert payload[-4:] == crc32c(payload[:-4]).to_bytes(4, "big")
+
+
+# --- bug 20: a request step sets priority and the CRC32 flag ------------------------------------
+
+
+def test_a_crc32_ping_from_a_scenario_is_echoed_with_a_checked_crc32() -> None:
+    result, _out, trace = _run(
+        _setup(SERVICES),
+        "  - {action: request, source: obc, target: eps, service: ping, flags: 1, priority: 0}\n",
+    )
+
+    assert result.passed, _details(result)
+    tx = [line for line in trace.splitlines() if " TX " in line]
+    # With its trailer the request is 8 bytes, two CFP2 frames: the header fields are on the
+    # first, the reassembled payload and the label on the last.
+    first = next(line for line in tx if "cfp=begin" in line and "src=1 dst=2" in line)
+    last = next(line for line in tx if "request ping to eps" in line)
+    assert "pri=0" in first and "flags=0x01" in first
+    crc = crc32c(bytes(range(4))).to_bytes(4, "big").hex()
+    assert f"payload=00010203{crc}" in last
+    assert "eps echoed 00010203" in result.assertions[0].detail
+
+
+def test_a_crc32_request_from_a_scenario_reaches_the_configured_request() -> None:
+    result, _out, _trace = _run(
+        _setup(HOUSEKEEPING),
+        """
+  - action: request
+    source: obc
+    target: eps
+    request: get_housekeeping
+    flags: 1
+    expect: [{field: power_mode, op: "==", value: nominal}]
+""",
+    )
+
+    assert result.passed, _details(result)
+
+
+class _CrcBoard(_ReplyingBus):
+    """A board that answers a ping with the CRC32 flag, its trailer right or wrong."""
+
+    def __init__(self, *, good_crc: bool) -> None:
+        super().__init__(answer=False)
+        self.good_crc = good_crc
+
+    def send(self, msg: can.Message, timeout: float | None = None) -> None:
+        before = len(self.received)
+        super().send(msg, timeout)
+        if len(self.received) == before:
+            return
+        fields, payload = self.received[-1]
+        data = payload[:-4]
+        trailer = crc32c(data) if self.good_crc else crc32c(data) ^ 0xFFFFFFFF
+        reply = CspFields(fields.priority, 2, fields.source, fields.source_port, 1, flags=0x01)
+        self.incoming.extend(_frames(reply, data + trailer.to_bytes(4, "big")))
+
+
+@pytest.mark.parametrize("good_crc", [True, False])
+def test_a_reply_crc32_from_a_real_board_is_checked(
+    monkeypatch: pytest.MonkeyPatch, good_crc: bool
+) -> None:
+    bus = _CrcBoard(good_crc=good_crc)
+    _on_bus(monkeypatch, bus)
+
+    result, _out, _trace = _run(
+        BOARD, "  - {action: request, source: obc, target: eps, service: ping, flags: 1}\n"
+    )
+
+    ((fields, payload),) = bus.received
+    assert fields.flags == 0x01
+    assert payload == bytes(range(4)) + crc32c(bytes(range(4))).to_bytes(4, "big")
+    assert result.passed is good_crc
+    if not good_crc:
+        assert "CRC32 mismatch" in result.assertions[0].detail
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [("flags: 8", "only CRC32"), ("priority: 4", "less than or equal to 3")],
+)
+def test_request_flags_and_priority_are_validated(extra: str, message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        parse_scenario(
+            f"name: x\nsteps:\n  - {{action: request, source: obc, target: eps, service: ping, {extra}}}\n"
+        )

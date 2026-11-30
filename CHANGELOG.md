@@ -151,6 +151,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A `request` step takes `priority` and `flags` (CRC32 only; HMAC, XTEA and RDP are refused when
+  the scenario loads). With CRC32 the request carries a trailer and the reply's trailer is
+  checked over the payload, as libcsp `v2.1` computes it; a wrong one fails the step with
+  "CRC32 mismatch". Before, every request went out at priority 2 with no flags.
 - A configured request sent with the CRC32 flag is matched on its payload without the 4-byte
   trailer, and `answer_request` gets the payload without it. Before, two requests on one port told
   apart by `payload_hex` were not recognised at all with CRC32, and the node never answered.

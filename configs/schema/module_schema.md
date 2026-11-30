@@ -227,7 +227,8 @@ A scenario defines ordered steps:
 - `send_command` — reference a named command from setup config;
 - `assert` — evaluate telemetry against an expected condition;
 - `request` — send a service request (`ping`, `uptime`, `memfree`, `buf_free`) or a
-  configured request from a simulated node, wait for the reply and check its fields.
+  configured request from a simulated node (optionally with `priority` and the CRC32 flag,
+  `flags: 1`), wait for the reply and check its fields.
 
 Scenario parsing is separate from scenario execution. Parsers can optionally
 cross-validate references against a parsed setup config before the runner starts.

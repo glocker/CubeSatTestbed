@@ -60,6 +60,26 @@ def strip_crc32(payload: bytes, flags: int) -> bytes:
     return payload[:-CRC32_BYTES]
 
 
+def verify_crc32(payload: bytes, flags: int) -> bytes:
+    """The data of a packet with the CRC32 flag, after checking its trailer.
+
+    libcsp ``v2.1`` appends the CRC32 over the payload alone (the header-inclusive form in
+    ``csp_crc32_append`` sits behind ``CSP_21``, which the release never defines), and the
+    golden vector ``flag_crc32`` agrees, so that is the form checked here. A packet without the
+    flag is returned as it is.
+    """
+
+    data = strip_crc32(payload, flags)
+    if flags & CSP_SERVICE_FLAG_CRC32:
+        expected = crc32c(data).to_bytes(CRC32_BYTES, "big")
+        if payload[-CRC32_BYTES:] != expected:
+            raise ServiceRequestError(
+                f"CRC32 mismatch: trailer {payload[-CRC32_BYTES:].hex()}, expected "
+                f"{expected.hex()} over {data.hex() or '(empty)'}"
+            )
+    return data
+
+
 def append_crc32(data: bytes, flags: int) -> bytes:
     """``data`` with a CRC32 trailer when the reply carries the CRC32 flag.
 
@@ -106,4 +126,5 @@ __all__ = [
     "decode_uint32_reply",
     "service_reply_data",
     "strip_crc32",
+    "verify_crc32",
 ]

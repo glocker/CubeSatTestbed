@@ -1311,6 +1311,9 @@ class ReplyExpectation(BaseModel):
         return value
 
 
+_REQUEST_STEP_FLAGS = 0x01
+"""The CSP flags a ``request`` step may set: CRC32 only."""
+
 SERVICE_REPLY_FIELDS: dict[str, str] = {
     "uptime": "uptime_s",
     "memfree": "memfree_bytes",
@@ -1337,6 +1340,10 @@ class RequestStep(BaseModel):
     service: Literal["ping", "uptime", "memfree", "buf_free"] | None = None
     request: str | None = None
     payload_hex: bytes | None = None
+    priority: CspPriority = 2
+    flags: CspFlags = 0
+    """CSP flags of the request. Only CRC32 (``0x01``) is supported: the request then carries
+    a CRC32 trailer and the reply's trailer is checked."""
     timeout: VirtualDuration = 1_000_000
     expect: tuple[ReplyExpectation, ...] = ()
     name: str | None = None
@@ -1364,6 +1371,11 @@ class RequestStep(BaseModel):
     def _validate_kind(self) -> Self:
         if (self.service is None) == (self.request is None):
             raise ValueError("a request step names exactly one of service or request")
+        if self.flags & ~_REQUEST_STEP_FLAGS:
+            raise ValueError(
+                f"request flags 0x{self.flags:02x}: only CRC32 (0x01) can be sent; the testbed "
+                "does not implement HMAC, XTEA or RDP"
+            )
         if self.service == "ping" and self.expect:
             raise ValueError("a ping reply has no fields to expect; the echo itself is checked")
         if self.service in SERVICE_REPLY_FIELDS:
