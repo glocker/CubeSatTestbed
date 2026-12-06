@@ -151,6 +151,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- On a real-time run a `request` step ends as soon as its reply arrives instead of waiting out
+  the physical step (up to a second per request against a real peer), and its result adds the
+  measured round trip in wall-clock milliseconds. Virtual-time runs and `--trace` are unchanged.
+- A reply that no longer fits the answering node's `max_packet_bytes` once a CRC32 request's
+  trailer is added is reported as a dropped packet (`reason=overflow`) instead of aborting the
+  run with a raw codec error.
+- `--trace` says why a service request to a simulated node gets no answer: `request ping to eps
+  (not answered: [nodes.eps.services] ping is off)`.
 - A `request` step takes `priority` and `flags` (CRC32 only; HMAC, XTEA and RDP are refused when
   the scenario loads). With CRC32 the request carries a trailer and the reply's trailer is
   checked over the payload, as libcsp `v2.1` computes it; a wrong one fails the step with

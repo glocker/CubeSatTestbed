@@ -722,10 +722,17 @@ replies between other nodes are then observed quietly, and anything else on port
 that matches no route is still traced as `unrouted` and warned about. As with telemetry,
 a reply is only ever judged from the bytes that crossed the bus.
 
-On a real-time run (`--realtime`, a real peer) the step ends at the next virtual instant
-after the reply arrived, and the reply is stamped like any frame from a real peer (see
-*Timestamps of frames from a real peer*), so "after 0.000000 s" there means "before the
-next physical step", not a measured round trip.
+On a real-time run (`--realtime`, a real peer) the step ends as soon as the reply is in, so a
+request costs its round trip, not the rest of a physical step. The reply is stamped like any
+frame from a real peer (see *Timestamps of frames from a real peer*), so the virtual "after
+0.000000 s" there means "before the next physical step"; the measured round trip is added in
+wall-clock milliseconds (`after 0.000000 s (round trip 4.2 ms wall clock)`). It appears only
+in the step's result, never in `--trace`, which stays the same for the same inputs.
+
+A reply the answering node cannot send because, with the CRC32 trailer a CRC32 request adds,
+it no longer fits the node's `max_packet_bytes`, is not sent and is reported as a dropped
+packet (`reason=overflow`). A service request to a simulated node that does not offer the
+service is traced as `request ping to eps (not answered: [nodes.eps.services] ping is off)`.
 
 Checked against real libcsp in `tests/test_libcsp_interop.py` (CAN, KISS, ZeroMQ, CSP v1 and
 v2): libcsp's own `csp_ping()` gets a correct echo from a simulated node, and a scenario

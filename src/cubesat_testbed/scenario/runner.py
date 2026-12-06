@@ -8,6 +8,7 @@ on the DES engine and collects PASS/FAIL results.
 from __future__ import annotations
 
 import sys
+import time
 import warnings
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -283,6 +284,10 @@ class _PendingReply:
     flags: int = 0
     received_at: VirtualTime | None = None
     envelope: TransportEnvelope | None = None
+    sent_wall: float | None = None
+    """Wall-clock send time, on a real-time run only: the measured round trip is reported
+    next to virtual time, never fed back into the run."""
+    received_wall: float | None = None
 
 
 @dataclass(slots=True)
@@ -557,18 +562,21 @@ class ScenarioRunner:
             self._wait_paced(target)
         self._run_current_events()
 
-    def _wait_paced(self, target: VirtualTime) -> None:
+    def _wait_paced(self, target: VirtualTime, *, until: Callable[[], bool] | None = None) -> None:
         """Advance to ``target``, blocking on the transport for early frames.
 
         Each iteration either delivers one arrived frame (virtual time does
         not advance -- it has not yet been decided that no earlier response
         was coming) or, once the transport's blocking receive times out,
         jumps to the next due virtual instant (safe, since wall-clock time
-        has by then actually caught up to it) and repeats.
+        has by then actually caught up to it) and repeats. ``until`` ends the
+        wait early, right after the frame that makes it true is delivered.
         """
 
         for _round in range(self._max_settle_events):
             if self.runtime.engine.now >= target:
+                return
+            if until is not None and until():
                 return
             next_event_time = self.runtime.engine.next_event_time
             next_stop = target if next_event_time is None else min(next_event_time, target)
@@ -716,7 +724,10 @@ class ScenarioRunner:
         payload = default_payload if step.payload_hex is None else step.payload_hex
         ephemeral = self._allocate_ephemeral_port(source.address, target.address)
         key = (target.address, source.address, port, ephemeral)
-        pending = _PendingReply(sent_at=self.runtime.engine.now)
+        real_time = not isinstance(self.runtime.clock, VirtualClock)
+        pending = _PendingReply(
+            sent_at=self.runtime.engine.now, sent_wall=time.monotonic() if real_time else None
+        )
         self._pending_replies[key] = pending
         try:
             self._send_packet(
@@ -735,7 +746,14 @@ class ScenarioRunner:
             while pending.payload is None and self.runtime.engine.now < deadline:
                 next_event_time = self.runtime.engine.next_event_time
                 next_stop = deadline if next_event_time is None else min(next_event_time, deadline)
-                self.wait(next_stop - self.runtime.engine.now)
+                if real_time:
+                    # Stop waiting the moment the reply is in, instead of sitting out the rest
+                    # of the physical step: a request to a real peer costs its round trip, not
+                    # up to a second.
+                    self._wait_paced(next_stop, until=lambda: pending.payload is not None)
+                    self._run_current_events()
+                else:
+                    self.wait(next_stop - self.runtime.engine.now)
         finally:
             del self._pending_replies[key]
 
@@ -801,6 +819,9 @@ class ScenarioRunner:
         else:
             assert pending.received_at is not None
             after = _seconds(pending.received_at - pending.sent_at)
+            if pending.sent_wall is not None and pending.received_wall is not None:
+                round_trip_ms = (pending.received_wall - pending.sent_wall) * 1000
+                after += f" (round trip {round_trip_ms:.1f} ms wall clock)"
             try:
                 data = verify_crc32(pending.payload, pending.flags)
                 if step.service == "ping":
@@ -911,6 +932,8 @@ class ScenarioRunner:
         pending.flags = fields.flags
         pending.received_at = self.runtime.engine.now
         pending.envelope = envelope
+        if pending.sent_wall is not None:
+            pending.received_wall = time.monotonic()
         return True
 
     def _answer_request(self, packet: PacketView) -> bool:
@@ -1009,18 +1032,43 @@ class ScenarioRunner:
             )
 
     def _send_reply(self, request: PacketFields, data: bytes) -> None:
-        """Send ``data`` back to the requester, as ``csp_sendto_reply(..., CSP_O_SAME)``."""
+        """Send ``data`` back to the requester, as ``csp_sendto_reply(..., CSP_O_SAME)``.
 
+        A reply that does not fit the answering node's buffer is not sent: its CRC32 trailer
+        (added only at run time, for a CRC32 request) can push a reply laid out right at
+        ``max_packet_bytes`` over it, and libcsp would refuse to build that packet. The
+        refusal is reported as a dropped packet (``overflow``), never a crashed run.
+        """
+
+        payload = append_crc32(data, request.flags)
+        node = request.destination
+        limit = self._limits_by_address.get(node, CSP_V2_DEFAULT_MAX_PACKET_BYTES)
+        payload_limit = self.runtime.transport.payload_limit(limit)
+        if len(payload) > payload_limit:
+            trailer = " with its CRC32 trailer" if request.flags & CSP_SERVICE_FLAG_CRC32 else ""
+            self._append_drop(
+                DroppedPacket(
+                    time=self.runtime.engine.now,
+                    destination=node,
+                    sender=node,
+                    reason="overflow",
+                    detail=f"reply of {len(payload)} bytes{trailer} to node {request.source} is "
+                    f"over the answering node's limit of {payload_limit} bytes "
+                    f"(max_packet_bytes={limit}); not sent",
+                    limit=limit,
+                )
+            )
+            return
         self._send_packet(
             CspFields(
                 priority=request.priority,
-                source=request.destination,
+                source=node,
                 destination=request.source,
                 destination_port=request.source_port,
                 source_port=request.destination_port,
                 flags=request.flags,
             ),
-            append_crc32(data, request.flags),
+            payload,
         )
 
     def _drop_request(self, packet: PacketView, detail: str) -> None:
@@ -1793,12 +1841,23 @@ def _build_frame_annotator(
             return _telemetry_annotation(telemetry[0], packet.payload)
         if telemetry:
             return "telemetry ambiguous-route"
-        return _request_annotation(packet, request_routes, names) or "unrouted"
+        return _request_annotation(packet, request_routes, names, offered) or "unrouted"
 
     names = (
         {}
         if setup is None
         else {node.address: node_name for node_name, node in setup.nodes.items()}
+    )
+    # The service ports each simulated node answers on; a service request to one of them on
+    # any other port is traced as unanswered, so silence is never a mystery.
+    offered: dict[int, frozenset[int]] = (
+        {}
+        if setup is None
+        else {
+            node.address: frozenset(() if node.services is None else node.services.enabled_ports())
+            for node in setup.nodes.values()
+            if node.mode is NodeMode.SIMULATED
+        }
     )
 
     return annotate
@@ -1884,7 +1943,10 @@ def _classify_request(
 
 
 def _request_annotation(
-    packet: PacketView, request_routes: tuple[_RequestRoute, ...], names: Mapping[int, str]
+    packet: PacketView,
+    request_routes: tuple[_RequestRoute, ...],
+    names: Mapping[int, str],
+    offered: Mapping[int, frozenset[int]] | None = None,
 ) -> str | None:
     """Name a request or reply frame: ``request ping to eps``, ``reply eps.requests.hk ...``."""
 
@@ -1904,7 +1966,15 @@ def _request_annotation(
         shown = " ".join(f"{key}={value!r}" for key, value in decoded.items())
         return f"reply {route.name} {shown}"
     if kind == "request":
-        return f"request {service} to {names.get(fields.destination, fields.destination)}"
+        target = names.get(fields.destination, fields.destination)
+        label = f"request {service} to {target}"
+        if (
+            offered is not None
+            and fields.destination in offered
+            and fields.destination_port not in offered[fields.destination]
+        ):
+            label += f" (not answered: [nodes.{target}.services] {service} is off)"
+        return label
     sender = names.get(fields.source, fields.source)
     if service == "ping":
         return f"reply ping from {sender}"

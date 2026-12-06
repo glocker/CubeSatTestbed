@@ -905,3 +905,90 @@ def test_request_flags_and_priority_are_validated(extra: str, message: str) -> N
         parse_scenario(
             f"name: x\nsteps:\n  - {{action: request, source: obc, target: eps, service: ping, {extra}}}\n"
         )
+
+
+# --- bug 21: an unanswered ping to a simulated node says why ------------------------------------
+
+
+def test_a_ping_to_a_simulated_node_without_the_service_is_traced_as_unanswered() -> None:
+    result, _out, trace = _run(
+        _setup("[nodes.eps.services]\nuptime = true\n"),
+        "  - {action: request, source: obc, target: eps, service: ping, timeout: 100ms}\n",
+    )
+
+    assert not result.passed
+    assert "request ping to eps (not answered: [nodes.eps.services] ping is off)" in trace
+
+
+def test_an_answered_ping_and_a_ping_to_a_real_node_carry_no_such_note(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _result, _out, simulated = _run(
+        _setup(SERVICES), "  - {action: request, source: obc, target: eps, service: ping}\n"
+    )
+    _on_bus(monkeypatch, _ReplyingBus(answer=False))
+    _result, _out, real = _run(
+        BOARD, "  - {action: request, source: obc, target: eps, service: ping, timeout: 1s}\n"
+    )
+
+    assert "request ping to eps" in simulated and "not answered" not in simulated
+    assert "request ping to eps" in real and "not answered" not in real
+
+
+# --- bug 22: a reply that outgrows the buffer with its CRC32 is a reported drop -----------------
+
+
+def test_a_reply_over_the_buffer_with_its_crc32_is_dropped_not_crashed() -> None:
+    setup = _setup(HOUSEKEEPING).replace("address = 2\n", "address = 2\nmax_packet_bytes = 13\n", 1)
+
+    result, _out, trace = _run(
+        setup,
+        """
+  - {action: request, source: obc, target: eps, request: get_housekeeping, timeout: 100ms}
+  - {action: request, source: obc, target: eps, request: get_housekeeping, flags: 1, timeout: 100ms}
+""",
+    )
+
+    assert [a.passed for a in result.assertions] == [True, False]  # 13 bytes fit, 17 do not
+    (drop,) = result.dropped_packets
+    assert (drop.reason, drop.destination, drop.limit) == ("overflow", 2, 13)
+    assert "reply of 17 bytes with its CRC32 trailer" in drop.detail
+    assert "reason=overflow" in trace
+
+
+# --- bug 18: on a real-time run a request step ends when the reply is in ------------------------
+
+
+def test_a_real_time_request_step_ends_as_soon_as_the_reply_arrives(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import time
+
+    from cubesat_testbed.clock import RealTimeClock
+
+    _on_bus(monkeypatch, _ReplyingBus())
+    setup = parse_testbed_config(BOARD)
+    scenario = parse_scenario(
+        "name: rt\nsteps:\n"
+        "  - {action: request, source: obc, target: eps, service: ping, timeout: 5s}\n"
+        "  - {action: request, source: obc, target: eps, service: ping, timeout: 5s}\n",
+        setup=setup,
+    )
+
+    started = time.monotonic()
+    result = run_scenario(scenario, setup, output=io.StringIO(), clock=RealTimeClock())
+    elapsed = time.monotonic() - started
+
+    assert result.passed, _details(result)
+    # Two requests used to cost a physical step (1 s) each; now only their round trips.
+    assert elapsed < 0.8, elapsed
+    assert result.finished_at < 1_000_000
+    assert all("ms wall clock" in a.detail for a in result.assertions)
+
+
+def test_a_virtual_time_request_detail_has_no_wall_clock_figure() -> None:
+    result, _out, _trace = _run(
+        _setup(SERVICES), "  - {action: request, source: obc, target: eps, service: ping}\n"
+    )
+
+    assert result.assertions[0].detail == "eps.services.ping: eps echoed 00010203 after 0.000000 s"
