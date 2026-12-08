@@ -40,8 +40,10 @@ Coverage:
   and HMAC requests, and config and scenario validation.
 
 The ZeroMQ transport tests need the optional `pyzmq`, which the `dev` extra installs.
-The golden vectors themselves are regenerated and diffed in CI
-(`.github/workflows/golden-vectors.yml`); see `tests/golden_vectors/README.md`.
+The golden-vector workflow (`.github/workflows/golden-vectors.yml`) regenerates and diffs
+all vectors and then runs the 24 real-libcsp interoperability cases described below. It
+runs for protocol, interop-test, vector, dependency and container changes, as well as
+nightly; see `tests/golden_vectors/README.md`.
 
 SocketCAN/HIL smoke tests are marked `socketcan` and skipped unless the
 environment explicitly provides a Linux CAN interface:

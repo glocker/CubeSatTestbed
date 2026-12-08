@@ -1,16 +1,21 @@
 name: Golden vectors
 
 # Rebuilds official libcsp v2.1 (commit 48f7fb0) from source, regenerates every
-# committed CAN capture under tests/golden_vectors/, and fails if the fresh
-# capture differs from what is committed. This catches an upstream libcsp
-# change (or a moved v2.1 tag) even when no local change triggers the run.
+# committed capture, and runs the real-node interoperability suite over CAN,
+# KISS and ZeroMQ for CSP v1 and v2. It fails if fresh captures differ from the
+# committed fixtures or either implementation no longer accepts the other's
+# traffic.
 on:
   schedule:
     - cron: "0 3 * * *" # nightly, 03:00 UTC
   push:
     branches: [main]
     paths:
+      - "src/**"
+      - "tests/test_libcsp_interop.py"
       - "tests/golden_vectors/**"
+      - "pyproject.toml"
+      - "uv.lock"
       - "Dockerfile"
       - "docker-compose.yml"
       # Its own definition, so a change to this job is verified by running it
@@ -18,7 +23,11 @@ on:
       - ".github/workflows/golden-vectors.yml"
   pull_request:
     paths:
+      - "src/**"
+      - "tests/test_libcsp_interop.py"
       - "tests/golden_vectors/**"
+      - "pyproject.toml"
+      - "uv.lock"
       - "Dockerfile"
       - "docker-compose.yml"
       # Its own definition, so a change to this job is verified by running it
@@ -33,6 +42,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # The checkout is bind-mounted at /app in the libcsp container. Creating
+      # the locked environment on the runner therefore also makes it available
+      # inside the container at /app/.venv.
+      - name: Install test dependencies
+        run: uv sync --extra dev --locked
 
       # The container creates vcan0 inside its own network namespace, but kernel
       # modules are global: with vcan absent from the host kernel, the
@@ -84,6 +107,16 @@ jobs:
 
       - name: Regenerate every committed vector from a fresh libcsp build
         run: docker compose exec -T libcsp-vectors /app/tests/golden_vectors/scripts/regenerate-vectors.sh
+
+      - name: Test interoperability with real libcsp nodes
+        run: |
+          docker compose exec -T libcsp-vectors sh -c '
+            cd /app &&
+            export PYTHONPATH=/app/.venv/lib/python3.11/site-packages:/app/src \
+                   CUBESAT_TESTBED_SOCKETCAN_INTERFACE=vcan0 \
+                   CUBESAT_TESTBED_LIBCSP_BIN=/app/tests/golden_vectors/bin &&
+            python3 -m pytest -p no:cacheprovider -m libcsp
+          '
 
       - name: Container logs
         if: failure()
