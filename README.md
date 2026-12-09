@@ -50,7 +50,8 @@ config change, not a code change.
    produces a PASS/FAIL report per assertion.
 
 See [`docs/architecture.md`](docs/architecture.md) for the full layer
-breakdown.
+breakdown. CI also publishes downloadable [passing and deliberately failing HTML
+reports](docs/sample-reports.md), including the frame behind each assertion.
 
 ## Quickstart
 

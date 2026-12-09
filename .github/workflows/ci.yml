@@ -35,3 +35,14 @@ jobs:
 
       - name: Pytest
         run: uv run pytest
+
+      - name: Generate sample HTML reports
+        run: docs/sample-reports/generate.sh
+
+      - name: Upload sample HTML reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-html-reports
+          path: build/sample-reports/*.html
+          if-no-files-found: error
+          retention-days: 14
