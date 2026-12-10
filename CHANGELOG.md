@@ -151,6 +151,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The CLI warns when a simulated node's periodic telemetry has no `to` destination on
+  SocketCAN, KISS or ZeroMQ: the packet is addressed to its sender, so a real peer cannot
+  receive it. In-memory runs, external-node telemetry and explicitly addressed packets are
+  unchanged.
 - On a real-time run a `request` step ends as soon as its reply arrives instead of waiting out
   the physical step (up to a second per request against a real peer), and its result adds the
   measured round trip in wall-clock milliseconds. Virtual-time runs and `--trace` are unchanged.

@@ -15,6 +15,7 @@ from typing import cast
 from cubesat_testbed.clock import Clock, RealTimeClock
 from cubesat_testbed.config import (
     KissTransportConfig,
+    NodeMode,
     SocketCanTransportConfig,
     TestbedConfig,
     ZmqTransportConfig,
@@ -214,7 +215,9 @@ def _run_command(args: argparse.Namespace) -> int:
         # transport/--realtime mismatch is a CLI-level warning and has to be raised
         # before the run starts. Both loads fail the same way, so a bad config still
         # reports one concise error and exit code 2.
-        _warn_on_unpaced_transport(load_testbed_config(config_path), realtime=args.realtime)
+        setup = load_testbed_config(config_path)
+        _warn_on_unpaced_transport(setup, realtime=args.realtime)
+        _warn_on_self_addressed_telemetry(setup)
         obc_rules = build_obc_rules_from_file(args.rules) if args.rules is not None else None
         result = run_scenario_files(
             config_path,
@@ -408,6 +411,28 @@ def _warn_on_unpaced_transport(setup: TestbedConfig, *, realtime: bool) -> None:
             "real peer gets no time to respond",
             file=sys.stderr,
         )
+
+
+def _warn_on_self_addressed_telemetry(setup: TestbedConfig) -> None:
+    """Warn when simulated telemetry cannot reach a peer on a real transport."""
+
+    if not isinstance(
+        setup.transport,
+        (SocketCanTransportConfig, KissTransportConfig, ZmqTransportConfig),
+    ):
+        return
+
+    for node_name, node in setup.nodes.items():
+        if node.mode is not NodeMode.SIMULATED:
+            continue
+        for packet in node.telemetry_packets(node_name):
+            if packet.to is None:
+                print(
+                    f"warning: simulated telemetry {packet.label!r} has no 'to' on "
+                    f"transport.type={setup.transport.type!r}; it is addressed to its sender "
+                    f"(node {node.address}), so a real peer will not receive it",
+                    file=sys.stderr,
+                )
 
 
 def _write_junit_error_xml(path: Path, message: str, *, kind: str, started: float) -> None:

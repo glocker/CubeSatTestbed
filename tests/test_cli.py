@@ -484,6 +484,9 @@ def test_cli_run_warns_for_socketcan_transport_without_realtime(
         "warning: transport.type='socketcan' (interface 'vcan0') without --realtime; "
         "virtual time is not paced against wall-clock time, so a real peer gets no "
         "time to respond\n"
+        "warning: simulated telemetry 'eps.battery_percent' has no 'to' on "
+        "transport.type='socketcan'; it is addressed to its sender (node 2), so a real "
+        "peer will not receive it\n"
     )
 
 
@@ -502,7 +505,7 @@ def test_cli_run_socketcan_warning_stays_on_stderr_in_json_mode(
     assert json.loads(captured.out)["passed"] is True
 
 
-def test_cli_run_does_not_warn_for_socketcan_transport_with_realtime(
+def test_cli_run_still_warns_for_self_addressed_telemetry_with_realtime(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -513,4 +516,28 @@ def test_cli_run_does_not_warn_for_socketcan_transport_with_realtime(
 
     assert exit_code == 0
     assert isinstance(recorded["clock"], RealTimeClock)
+    assert capsys.readouterr().err == (
+        "warning: simulated telemetry 'eps.battery_percent' has no 'to' on "
+        "transport.type='socketcan'; it is addressed to its sender (node 2), so a real "
+        "peer will not receive it\n"
+    )
+
+
+def test_cli_run_does_not_warn_when_simulated_telemetry_names_a_destination(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    setup = Path(SOCKETCAN_CONFIG).read_text(encoding="utf-8")
+    setup = setup.replace(
+        "[nodes.eps.telemetry.battery_percent]\n",
+        '[nodes.eps.telemetry.battery_percent]\nto = "obc"\n',
+    )
+    setup_path = tmp_path / "setup.toml"
+    setup_path.write_text(setup, encoding="utf-8")
+    monkeypatch.setattr("cubesat_testbed.main.run_scenario_files", _record_run_kwargs({}))
+
+    exit_code = main(["run", "--realtime", "-c", str(setup_path), "-s", LOW_BATTERY_SCENARIO])
+
+    assert exit_code == 0
     assert capsys.readouterr().err == ""
