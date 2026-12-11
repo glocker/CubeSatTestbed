@@ -41,7 +41,7 @@ Coverage:
 
 The ZeroMQ transport tests need the optional `pyzmq`, which the `dev` extra installs.
 The golden-vector workflow (`.github/workflows/golden-vectors.yml`) regenerates and diffs
-all vectors and then runs the 24 real-libcsp interoperability cases described below. It
+all vectors and then runs the 28 real-libcsp interoperability cases described below. It
 runs for protocol, interop-test, vector, dependency and container changes, as well as
 nightly; see `tests/golden_vectors/README.md`.
 
@@ -62,7 +62,9 @@ replaying recorded bytes, on every link (CAN, KISS over a pty pair, ZeroMQ throu
 `zmqproxy`) and as CSP v1 and v2, in both directions: a libcsp node sends housekeeping that a
 scenario assertion reads, a libcsp node listening on a port receives the telemetry a simulated
 EPS addresses to the OBC, libcsp's own `csp_ping()` gets the echo from a simulated node, and a
-scenario's `request` steps ping a libcsp node (`csp_rx ... services`) and read its reply. They
+scenario's `request` steps ping a libcsp node (`csp_rx ... services`) and read its reply. Four
+additional KISS cases measure the receive-buffer boundary for CSP v1/v2, with and without the
+CSP CRC32 flag. They
 need the helpers the vector container builds (`csp_client`, `csp_rx`, `csp_ping`, `zmqproxy` in
 `tests/golden_vectors/bin`) and a virtual CAN bus, which the container
 creates in its own network namespace, so they run inside it, with the project's virtual
@@ -80,7 +82,7 @@ docker compose exec -T libcsp-vectors sh -c '
 ```
 
 Without `CUBESAT_TESTBED_LIBCSP_BIN` they are skipped, as the CAN cases are without
-`CUBESAT_TESTBED_SOCKETCAN_INTERFACE`. The twenty-four cases take about three minutes, because
+`CUBESAT_TESTBED_SOCKETCAN_INTERFACE`. The twenty-eight cases take about three minutes, because
 the testbed runs paced against real time. A container started from an image older than a helper does not have
 that helper; compile it with the `cc` line of the `Dockerfile` (the entrypoint also overwrites
 `bin/csp_client` with the image's copy on every start).

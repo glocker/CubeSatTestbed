@@ -154,6 +154,61 @@ LINKS: dict[str, Callable[[], contextlib.AbstractContextManager[Link]]] = {
 }
 
 
+@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize(
+    ("options", "accepted_length", "rejected_length"),
+    [((), 251, 252), (("-o", "crc32"), 247, 248)],
+    ids=["link-crc-only", "csp-and-link-crc"],
+)
+def test_a_real_libcsp_kiss_receiver_enforces_its_buffer_boundary(
+    version: int,
+    options: tuple[str, ...],
+    accepted_length: int,
+    rejected_length: int,
+) -> None:
+    """Measure libcsp's asymmetric KISS edge instead of deriving it from source."""
+
+    client = _helper("csp_client")
+    receiver = _helper("csp_rx")
+    relay = _PtyRelay()
+    try:
+        listener = subprocess.Popen(
+            [str(receiver), f"kiss:{relay.path_a}", "2", str(version), "1", "2"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        time.sleep(0.25)
+        senders = [
+            subprocess.run(
+                [
+                    str(client),
+                    "-p",
+                    "-k",
+                    relay.path_b,
+                    "-v",
+                    str(version),
+                    "-l",
+                    str(length),
+                    *options,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            for length in (accepted_length, rejected_length)
+        ]
+        stdout, stderr = listener.communicate(timeout=5)
+    finally:
+        relay.close()
+
+    assert [(sender.returncode, sender.stderr) for sender in senders] == [(0, ""), (0, "")]
+    assert f"len={accepted_length}" in stdout
+    assert f"len={rejected_length}" not in stdout
+    assert "TOTAL 1" in stdout
+    assert stderr == ""
+
+
 def _version_line(version: int) -> str:
     return "" if version == 2 else "protocol_version = 1\n"
 

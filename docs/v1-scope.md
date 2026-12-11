@@ -407,7 +407,10 @@ The whole-packet links carry a v1 packet as one unit and have no CFP1 framing:
   `C0 00 <escaped: header(4) payload crc32c(4)> C0`. The CRC-32C is appended to every frame
   whether or not `CSP_FLAG_CRC32` is set (that flag then gives two checksums), so the payload limit
   is `max_packet_bytes - 4`, as for v2. The receive buffer drops a frame once header plus data
-  reach `max_packet_bytes + 4` bytes (v2: `+ 6`), one byte short of the buffer, as libcsp does;
+  reach `max_packet_bytes + 4` bytes (v2: `+ 6`), one byte short of the buffer. This boundary is
+  measured against real libcsp `v2.1` receivers for both protocol versions: with the default
+  256-byte buffer, 251 application bytes are accepted and 252 dropped; with `CSP_FLAG_CRC32`,
+  247 are accepted and 248 dropped because the CSP trailer consumes another four bytes;
 - **ZeroMQ** is `<destination address (1)> <header(4)> <payload>`: the first byte is the
   destination, which libcsp uses as the topic and strips on receipt without comparing it with the
   header. No framing and no checksum of the link's own, and the testbed ignores the hub's echo of

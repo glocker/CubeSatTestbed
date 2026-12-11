@@ -24,13 +24,14 @@
 #define CSP_V2_MAX_ADDRESS 0x3FFFU
 /*
  * Largest payload the helper will send. libcsp's default packet buffer holds
- * 256 bytes (CSP_BUFFER_SIZE); staying well below it leaves room for the CRC32
- * / HMAC trailer libcsp appends and keeps every vector a packet libcsp itself
- * would also accept on receive. Payloads over 4 bytes (or any payload carrying a
- * CRC32/HMAC trailer) leave the single-frame profile and are sent by libcsp as
- * several CFP2 frames.
+ * 256 bytes (CSP_BUFFER_SIZE); KISS adds its mandatory 4-byte CRC32, so 252 is
+ * the largest payload libcsp can transmit without a CSP option trailer. The
+ * receiver deliberately rejects that edge and accepts 251; the real-node
+ * interoperability test measures both sides of that boundary. A CSP CRC32
+ * option consumes four more payload bytes. Payloads over 4 bytes on CAN leave
+ * the single-frame profile and are sent by libcsp as several CFP2 frames.
  */
-#define MAX_PAYLOAD_LENGTH 200U
+#define MAX_PAYLOAD_LENGTH 252U
 #define DEFAULT_PACKET_COUNT 1U
 #define MAX_PACKET_COUNT 8U
 #define PAYLOAD_BASE_BYTE 0x55U
