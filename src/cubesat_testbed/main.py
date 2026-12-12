@@ -240,9 +240,12 @@ def _run_command(args: argparse.Namespace) -> int:
             except OSError as write_error:
                 print(f"warning: could not write the HTML report: {write_error}", file=sys.stderr)
         if args.junit_xml is not None:
-            _write_junit_error_xml(
-                args.junit_xml, str(exc), kind="execution_error", started=started
-            )
+            try:
+                _write_junit_error_xml(
+                    args.junit_xml, str(exc), kind="execution_error", started=started
+                )
+            except OSError as write_error:
+                _warn_junit_write_failed(args.junit_xml, write_error)
         _print_error(
             str(exc),
             json_output=args.json,
@@ -253,9 +256,18 @@ def _run_command(args: argparse.Namespace) -> int:
 
     if args.junit_xml is not None:
         elapsed = time.perf_counter() - started
-        args.junit_xml.write_text(
-            format_junit_xml(result, wall_time_seconds=elapsed), encoding="utf-8"
-        )
+        try:
+            args.junit_xml.write_text(
+                format_junit_xml(result, wall_time_seconds=elapsed), encoding="utf-8"
+            )
+        except OSError as exc:
+            _print_error(
+                f"could not write the JUnit XML report to {args.junit_xml}: {exc}",
+                json_output=args.json,
+                exit_code=_EXIT_EXECUTION_ERROR,
+                kind="report_error",
+            )
+            return _EXIT_EXECUTION_ERROR
 
     if recorder is not None and args.html is not None:
         try:
@@ -443,6 +455,10 @@ def _write_junit_error_xml(path: Path, message: str, *, kind: str, started: floa
     )
 
 
+def _warn_junit_write_failed(path: Path, error: OSError) -> None:
+    print(f"warning: could not write the JUnit XML report to {path}: {error}", file=sys.stderr)
+
+
 def _exit_code_for_result(result: ScenarioRunResult) -> int:
     if result.passed:
         return _EXIT_SUCCESS
@@ -567,7 +583,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     except KeyboardInterrupt:
         junit_xml = getattr(args, "junit_xml", None)
         if junit_xml is not None:
-            _write_junit_error_xml(junit_xml, "interrupted", kind="interrupted", started=started)
+            try:
+                _write_junit_error_xml(
+                    junit_xml, "interrupted", kind="interrupted", started=started
+                )
+            except OSError as write_error:
+                _warn_junit_write_failed(junit_xml, write_error)
         if json_output:
             _print_json(
                 _error_payload(

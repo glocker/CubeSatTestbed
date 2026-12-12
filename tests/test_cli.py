@@ -324,6 +324,50 @@ def test_cli_run_junit_xml_reports_one_testcase_per_assertion(
     assert testcase.find("failure") is None
 
 
+def test_cli_run_reports_an_unwritable_junit_xml_path_without_a_traceback(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    report_path = tmp_path / "missing-directory" / "report.xml"
+
+    exit_code = main(
+        ["run", "-c", DEFAULT_CONFIG, "-s", LOW_BATTERY_SCENARIO, "--junit-xml", str(report_path)]
+    )
+
+    assert exit_code == 2
+    captured = capsys.readouterr()
+    assert "error: could not write the JUnit XML report" in captured.err
+    assert str(report_path) in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_cli_run_preserves_its_original_error_when_error_junit_xml_cannot_be_written(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    missing_config = tmp_path / "missing.toml"
+    report_path = tmp_path / "missing-directory" / "report.xml"
+
+    exit_code = main(
+        [
+            "run",
+            "-c",
+            str(missing_config),
+            "-s",
+            LOW_BATTERY_SCENARIO,
+            "--junit-xml",
+            str(report_path),
+        ]
+    )
+
+    assert exit_code == 2
+    captured = capsys.readouterr()
+    lines = captured.err.splitlines()
+    assert lines[0].startswith("warning: could not write the JUnit XML report")
+    assert lines[1].startswith("error: ")
+    assert str(missing_config) in lines[1]
+
+
 def test_cli_run_junit_xml_reports_a_failure_element_for_a_failed_assertion(
     tmp_path: Path,
 ) -> None:

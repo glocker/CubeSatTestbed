@@ -151,6 +151,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- An unwritable `--junit-xml` path now produces a normal CLI report error and exit code 2
+  instead of an uncaught traceback. If the run already failed or was interrupted, a JUnit write
+  failure is only a warning and no longer hides the original error or interrupt.
 - The CLI warns when a simulated node's periodic telemetry has no `to` destination on
   SocketCAN, KISS or ZeroMQ: the packet is addressed to its sender, so a real peer cannot
   receive it. In-memory runs, external-node telemetry and explicitly addressed packets are
