@@ -151,6 +151,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `SignalField.pack_into()` now rejects a destination buffer that is too short before writing.
+  Python slice assignment previously let a byte-aligned field silently append its bytes at the
+  wrong offset; bit fields could likewise operate on an incomplete span.
 - An unwritable `--junit-xml` path now produces a normal CLI report error and exit code 2
   instead of an uncaught traceback. If the run already failed or was interrupted, a JUnit write
   failure is only a warning and no longer hides the original error or interrupt.

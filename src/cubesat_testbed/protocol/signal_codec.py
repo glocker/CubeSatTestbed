@@ -206,6 +206,11 @@ class SignalField:
     def pack_into(self, payload: bytearray, value: object) -> None:
         """Pack one physical value (a sequence of ``count`` for an array) into ``payload``."""
 
+        if len(payload) < self.end_byte:
+            raise SignalValueError(
+                f"payload is too short for field {self.name!r}: needs byte range "
+                f"{self.byte_offset}..{self.end_byte}, got {len(payload)} bytes"
+            )
         elements = self._elements(value)
         for index, element in enumerate(elements):
             start = self.start_bit + index * self.element_bits

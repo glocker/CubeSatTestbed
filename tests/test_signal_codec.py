@@ -161,6 +161,29 @@ def test_field_unpack_rejects_short_payload(field: SignalField, payload: bytes) 
         field.unpack_value(payload)
 
 
+@pytest.mark.parametrize(
+    "field",
+    [
+        SignalField("byte_aligned", 4, 1, SignalDataType.UINT),
+        SignalField(
+            "bits",
+            2,
+            None,
+            SignalDataType.UINT,
+            bit_offset=7,
+            bit_length=2,
+        ),
+    ],
+)
+def test_field_pack_into_rejects_a_short_buffer_without_mutating_it(field: SignalField) -> None:
+    payload = bytearray(b"\xaa")
+
+    with pytest.raises(SignalValueError, match="too short"):
+        field.pack_into(payload, 1)
+
+    assert payload == b"\xaa"
+
+
 def test_layout_rejects_duplicate_or_overlapping_fields() -> None:
     with pytest.raises(SignalLayoutError, match="duplicate"):
         SignalLayout(
