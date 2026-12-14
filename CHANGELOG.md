@@ -151,6 +151,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `SignalLayout` now rejects a non-`SignalField` element with an indexed `SignalLayoutError`
+  instead of leaking an `AttributeError` while validating field names.
 - `SignalField.pack_into()` now rejects a destination buffer that is too short before writing.
   Python slice assignment previously let a byte-aligned field silently append its bytes at the
   wrong offset; bit fields could likewise operate on an incomplete span.

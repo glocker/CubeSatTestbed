@@ -184,6 +184,19 @@ def test_field_pack_into_rejects_a_short_buffer_without_mutating_it(field: Signa
     assert payload == b"\xaa"
 
 
+def test_layout_rejects_a_non_field_element_with_a_domain_error() -> None:
+    with pytest.raises(
+        SignalLayoutError,
+        match=r"fields\[1\] must be a SignalField definition, got str",
+    ):
+        SignalLayout(
+            (
+                SignalField("valid", 0, 1, SignalDataType.UINT),
+                "not-a-field",  # type: ignore[arg-type]
+            )
+        )
+
+
 def test_layout_rejects_duplicate_or_overlapping_fields() -> None:
     with pytest.raises(SignalLayoutError, match="duplicate"):
         SignalLayout(

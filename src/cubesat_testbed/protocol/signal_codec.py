@@ -497,9 +497,16 @@ def unpack_signals(
 
 def _coerce_fields(fields: tuple[SignalField, ...]) -> tuple[SignalField, ...]:
     try:
-        return tuple(fields)
+        coerced = tuple(fields)
     except TypeError as exc:
         raise SignalLayoutError("fields must be an iterable of SignalField definitions") from exc
+    for index, signal_field in enumerate(coerced):
+        if not isinstance(signal_field, SignalField):
+            raise SignalLayoutError(
+                f"fields[{index}] must be a SignalField definition, "
+                f"got {type(signal_field).__name__}"
+            )
+    return coerced
 
 
 def _coerce_data_type(value: SignalDataType) -> SignalDataType:
