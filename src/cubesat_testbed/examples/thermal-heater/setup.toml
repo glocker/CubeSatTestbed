@@ -6,7 +6,7 @@
 # rules read that decoded signal and answer with configured named commands,
 # and those commands come back over the same bus into the module. Nothing here
 # is wired module-to-module in Python -- which is what makes this the shape a
-# module you write yourself plugs into. See `docs/writing-a-module.md`.
+# module you write yourself plugs into. See `docs/write-your-module.md`.
 
 [transport]
 type = "in-memory"

@@ -30,4 +30,4 @@ The deliberately failing input is committed as `docs/sample-reports/failing-scen
 
 ## Scope of this increment
 
-This completes the CI-generation and downloadable-artifact part of backlog item 19. A public GitHub Pages site remains separate work: unlike workflow artifacts, it will let a reader open the reports without signing in or downloading a ZIP.
+CI generates the downloadable report artifact. A public GitHub Pages site remains separate work: unlike workflow artifacts, it will let a reader open the reports without signing in or downloading a ZIP.

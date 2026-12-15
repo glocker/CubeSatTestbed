@@ -1,6 +1,6 @@
-# Product v1 scope
+# Product guide
 
-v1 is the first version of this product. It is intentionally narrow. See
+Product 1.x is intentionally narrow. See
 [`docs/architecture.md`](architecture.md) for how these pieces fit together
 and [`docs/roadmap.md`](roadmap.md) for what's implemented versus planned.
 
@@ -22,18 +22,19 @@ official libcsp `v2.1` at commit `48f7fb0` — see
 [`tests/golden_vectors/README.md`](../tests/golden_vectors/README.md) for the
 generation workflow and fixture contract.
 
-CSP v2 also runs over a **serial KISS line** and through a **ZeroMQ hub**, each as a
-separate code path from CAN — see [Serial KISS transport](#serial-kiss-transport)
-and [ZeroMQ transport](#zeromq-transport).
+CSP v1 and CSP v2 also run over a **serial KISS line** and through a **ZeroMQ
+hub**, each as a separate code path from CAN — see
+[Serial KISS transport](#serial-kiss-transport) and
+[ZeroMQ transport](#zeromq-transport).
 
-Planned later, not implemented in v1:
+Planned later, not implemented in product 1.x:
 
 - raw CAN/DBC adapter;
 - custom mission codec plugin.
 
 This project does not reuse or expose the CAN wire protocol from the
 `AetherFlow` project; the signal codec design may reuse lessons learned there,
-but the protocol layer is CSP v2, plus CSP v1 over CAN.
+but the protocol layer is CSP v1 or CSP v2 over the configured transport.
 
 ## Modules
 
@@ -72,7 +73,7 @@ Registration happens on import, and `module_type` is validated when the setup
 config is parsed, so a module defined elsewhere must be imported first —
 `cubesat-testbed run --module-import PACKAGE` from the CLI, or a plain import
 from the Python API. The full walkthrough is
-[`docs/writing-a-module.md`](writing-a-module.md).
+[`docs/write-your-module.md`](write-your-module.md).
 
 ## Fault injection
 
@@ -784,7 +785,7 @@ given an interface:
 CUBESAT_TESTBED_SOCKETCAN_INTERFACE=vcan0 uv run pytest -m socketcan
 ```
 
-Hardware traffic record/replay is out of v1 scope.
+Hardware traffic record/replay is outside the current product scope.
 
 ### DUT selection and HIL
 
@@ -795,7 +796,7 @@ by `run_scenario`/`run_scenario_files`; `build_in_memory_runtime` is a thin
 backward-compatible wrapper that still rejects non-in-memory transports)
 builds a runtime from either transport type, giving a locally simulated
 module only to `simulated` nodes. A `software`/`hardware` node is never
-simulated: it is reached and observed purely as CSP-over-CAN traffic on the
+simulated: it is reached and observed purely as CSP traffic over the configured
 transport, whether that traffic comes from a real board, a real process on
 `vcan0`, on the other end of a serial line or on a ZeroMQ hub, or a scenario test
 manually placing frames on the in-memory bus.
@@ -820,9 +821,9 @@ also works against the in-memory bus (there is nothing to wait *for*, so it
 sleeps out the requested time), which is a convenient way to rehearse a
 scenario's real-time pacing without CAN hardware.
 
-Validating this against real hardware is out of v1 scope (no board is needed
-to ship v1: `SocketCanAdapter` does not distinguish `vcan0` from a physical
-interface, so the same code path applies to both). What v1 *does* validate is
+Validation against a physical board is outside the current product scope.
+`SocketCanAdapter` does not distinguish `vcan0` from a physical interface, so
+both use the same code path. The product does validate
 interop with real, official libcsp traffic on a real (virtual) bus:
 `tests/test_hil_demo.py` (run with
 `CUBESAT_TESTBED_SOCKETCAN_INTERFACE=vcan0 uv run pytest -m socketcan`)
@@ -897,8 +898,11 @@ Each example is a directory holding exactly three files — `setup.toml`,
 | --- | --- |
 | `default` | in-memory three-node satellite; OBC sheds the payload on a low battery |
 | `socketcan-hil` | the same run against a real bus: payload as `hardware` on SocketCAN `vcan0` |
+| `csp-v1` | the default satellite using CSP v1 |
+| `eps-housekeeping` | seven EPS signals, including an array and bit fields, in one housekeeping packet |
+| `requests` | CSP services and configured request/reply exchanges |
 | `module-params` | retuning a built-in module through `[nodes.<node>.params]` |
-| `thermal-heater` | an OBC heater loop closing over the bus; companion to [`docs/writing-a-module.md`](writing-a-module.md) |
+| `thermal-heater` | an OBC heater loop closing over the bus; companion to [`docs/write-your-module.md`](write-your-module.md) |
 
 `run --example NAME` runs one in place, without naming any paths, so a fresh
 install is one command from a PASS. It replaces `--config`/`--scenario` rather
@@ -957,7 +961,7 @@ An import failure, and a `module_type` that no import registered, are both
 ordinary execution errors (exit code `2`, honoured by `--json`). The unknown
 `module_type` message lists the registered names and points at this flag.
 
-See [`docs/writing-a-module.md`](writing-a-module.md) for the module side.
+See [`docs/write-your-module.md`](write-your-module.md) for the module side.
 
 ### Wire-level frame trace
 

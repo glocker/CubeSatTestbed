@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch: {}
 
 jobs:
   verify:
@@ -28,7 +27,6 @@ jobs:
       # A published PyPI version can never be reused, only yanked, so a tag that
       # disagrees with the version actually being built must fail the release.
       - name: Check tag matches pyproject version
-        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
           project_version="$(uv run python -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"

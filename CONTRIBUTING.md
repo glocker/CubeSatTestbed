@@ -42,5 +42,5 @@ uv run mypy src
 uv run pytest
 ```
 
-See [`docs/roadmap.md`](docs/roadmap.md) for the current implementation phase
-and the recommended feature-branch names for upcoming work.
+See [`docs/roadmap.md`](docs/roadmap.md) for shipped capabilities and future
+directions. Use a short, descriptive branch name for each focused change.

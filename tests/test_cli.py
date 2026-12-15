@@ -8,9 +8,10 @@ from xml.etree import ElementTree
 import pytest
 
 from cubesat_testbed.clock import RealTimeClock
+from cubesat_testbed.config import AssertionOperator
 from cubesat_testbed.main import main
 from cubesat_testbed.scenario import ScenarioRunResult
-from cubesat_testbed.scenario.assertions import AssertionOperator, AssertionResult
+from cubesat_testbed.scenario.assertions import AssertionResult
 from tests.example_paths import DEFAULT_SCENARIO, DEFAULT_SETUP, SOCKETCAN_SETUP
 
 DEFAULT_CONFIG = str(DEFAULT_SETUP)
@@ -108,6 +109,20 @@ def test_cli_run_json_outputs_result_and_overrides_quiet(
     assert payload["exit_code"] == 0
     assert payload["started_at"] == 0
     assert payload["finished_at"] == 4_000_000
+    assert set(payload) == {
+        "scenario",
+        "passed",
+        "exit_code",
+        "started_at",
+        "finished_at",
+        "assertions",
+        "dropped_packets",
+        "bus_fault_seed",
+        "bus_faults",
+    }
+    assert payload["dropped_packets"] == []
+    assert payload["bus_fault_seed"] is None
+    assert payload["bus_faults"] == []
     assert payload["assertions"] == {
         "failed": 0,
         "passed": 1,
@@ -239,6 +254,37 @@ def test_cli_run_json_returns_two_for_missing_config_without_traceback(
     assert payload["exit_code"] == 2
     assert payload["error"]["kind"] == "execution_error"
     assert "missing.toml" in payload["error"]["message"]
+
+
+def test_cli_json_report_error_has_the_documented_error_shape(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    report_path = tmp_path / "missing-directory" / "report.xml"
+
+    exit_code = main(
+        [
+            "run",
+            "--json",
+            "-c",
+            DEFAULT_CONFIG,
+            "-s",
+            LOW_BATTERY_SCENARIO,
+            "--junit-xml",
+            str(report_path),
+        ]
+    )
+
+    assert exit_code == 2
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    payload = json.loads(captured.out)
+    assert set(payload) == {"passed", "exit_code", "error"}
+    assert payload["passed"] is False
+    assert payload["exit_code"] == 2
+    assert payload["error"]["kind"] == "report_error"
+    assert "could not write the JUnit XML report" in payload["error"]["message"]
+    assert str(report_path) in payload["error"]["message"]
 
 
 def test_cli_run_warns_when_scenario_has_zero_assertions(

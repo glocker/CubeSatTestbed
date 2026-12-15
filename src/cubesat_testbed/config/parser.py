@@ -119,7 +119,7 @@ class ModuleType(str, Enum):
     checked against
     :mod:`cubesat_testbed.modules.registry`, which a module defined outside
     this package extends through ``register_module`` (see
-    ``docs/writing-a-module.md``). A third-party type is therefore a valid
+    ``docs/write-your-module.md``). A third-party type is therefore a valid
     ``module_type`` without appearing here.
     """
 

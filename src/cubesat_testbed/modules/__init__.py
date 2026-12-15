@@ -3,7 +3,7 @@
 The modules here are the ones this package ships. They are not privileged:
 each is registered under a ``module_type`` name through
 :func:`cubesat_testbed.modules.registry.register_module`, the same call a
-module defined in another package makes. See ``docs/writing-a-module.md``.
+module defined in another package makes. See ``docs/write-your-module.md``.
 """
 
 from cubesat_testbed.modules.base import (

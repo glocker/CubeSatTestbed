@@ -1,7 +1,7 @@
 # Example: `thermal-heater`
 
 A thermal control loop that closes over the CAN bus, and the worked example
-behind [`docs/writing-a-module.md`](https://github.com/glocker/CubeSatTestbed/blob/main/docs/writing-a-module.md).
+behind [`docs/write-your-module.md`](https://github.com/glocker/CubeSatTestbed/blob/main/docs/write-your-module.md).
 
 `thermal_rc` is a lumped-capacitance node: one temperature, one first-order
 ODE, one commandable heater. It is the smallest module in the package that is

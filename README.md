@@ -9,9 +9,9 @@ A modular CubeSat subsystem emulation and hardware-in-the-loop test framework.
 
 ![Project scheme](https://raw.githubusercontent.com/glocker/CubeSatTestbed/main/docs/images/scheme.png)
 
-**Status:** v1.1.0 released and published to PyPI. See
-[`CHANGELOG.md`](CHANGELOG.md) for what shipped and
-[`docs/roadmap.md`](docs/roadmap.md) for what's next.
+**Status:** 1.2.0 is the current product version. See the
+[1.2.0 release notes](docs/releases/1.2.0/README.md),
+[`CHANGELOG.md`](CHANGELOG.md), and [`docs/roadmap.md`](docs/roadmap.md).
 
 ## What this is
 
@@ -39,7 +39,7 @@ config change, not a code change.
    subsystem behavior lives in modules — including yours: a module registered
    from your own package is nameable in setup TOML, tunable, ticked and
    observed over the bus exactly like the built-in ones. See
-   [`docs/writing-a-module.md`](docs/writing-a-module.md).
+   [`docs/write-your-module.md`](docs/write-your-module.md).
 2. **DUT + switchable node modes.** Every node is `simulated` (a module
    inside `cubesat_testbed` emulates the subsystem), `software` (an external
    implementation runs as a peer), or `hardware` (a real board through a bus
@@ -50,8 +50,9 @@ config change, not a code change.
    produces a PASS/FAIL report per assertion.
 
 See [`docs/architecture.md`](docs/architecture.md) for the full layer
-breakdown. CI also publishes downloadable [passing and deliberately failing HTML
-reports](docs/sample-reports.md), including the frame behind each assertion.
+breakdown. CI also publishes [passing and deliberately failing HTML
+reports](docs/sample-reports.md), including the frame behind each assertion, as a
+14-day GitHub Actions artifact. Downloading it requires signing in to GitHub.
 
 ## Quickstart
 
@@ -59,9 +60,8 @@ reports](docs/sample-reports.md), including the frame behind each assertion.
 
 One run end to end: install, a PASS with its exit code, the wire trace proving
 assertions read frames off the bus, a thermal module closing a heater loop, and
-a deliberate failure exiting 1. It was recorded just before the 1.1.0 release,
-so it installs from git rather than from PyPI; everything it shows is in 1.1.0.
-The cast is scripted and re-recordable: see [`docs/demo/`](docs/demo/).
+a deliberate failure exiting 1. The scripted commands match 1.2.0; the cast
+itself is re-recordable from [`docs/demo/`](docs/demo/).
 
 ```sh
 pip install cubesat-testbed
@@ -93,7 +93,7 @@ csp-v1            the same satellite as CSP v1: CFP1 framing, 5-bit addresses, t
 eps-housekeeping  one EPS housekeeping packet with seven fields, an array and bit fields
 requests          an EPS that answers ping, uptime and a housekeeping request; a scenario asking
 module-params     retuning a built-in module through [nodes.<node>.params]
-thermal-heater    an OBC heater loop closing over the bus; companion to docs/writing-a-module.md
+thermal-heater    an OBC heater loop closing over the bus; companion to docs/write-your-module.md
 ```
 
 Working on the testbed itself instead of with it? See
@@ -298,7 +298,7 @@ The randomness (`probability`, the byte a `corrupt` rule picks) is seeded
 (`[bus_faults] seed = 42`), delays are virtual time, so two runs with one seed give
 byte-identical traces, and every fault is marked in `--trace`, the text and `--json`
 output and the HTML report, never silent. In-memory transport only. See
-[`docs/v1-scope.md`](docs/v1-scope.md#bus-faults).
+[`docs/product-guide.md`](docs/product-guide.md#bus-faults).
 
 ## Hardware in the loop
 
@@ -328,7 +328,7 @@ Who a frame is addressed to matters on a real bus, because a real node only rece
 carrying its own CSP address. For the telemetry of a *simulated* node that a real OBC (or any
 other real node) has to receive, name the receiver in the mapping with `to = "obc"`; a *real*
 board's telemetry is matched whatever it is addressed to unless you name a node. Details in
-[`docs/v1-scope.md`](docs/v1-scope.md#who-a-telemetry-frame-is-addressed-to).
+[`docs/product-guide.md`](docs/product-guide.md#who-a-telemetry-frame-is-addressed-to).
 
 Add `--trace` when a HIL run misbehaves: on SocketCAN the adapter never
 receives its own messages, so the trace is the only place both what the
@@ -342,22 +342,22 @@ sudo ip link add dev vcan0 type vcan
 sudo ip link set up vcan0
 ```
 
-## v1 scope at a glance
+## Product capabilities at a glance
 
 - Protocol: CSP v2 (CFP2 fragmentation for packets longer than one CAN frame) or CSP v1
   (`protocol_version = 1` in the setup: CFP1 framing on CAN, 5-bit addresses), over CAN,
   a KISS serial line or a ZeroMQ hub; classic CAN 2.0, extended 29-bit IDs. See
-  [`docs/v1-scope.md`](docs/v1-scope.md#csp-v1).
+  [`docs/product-guide.md`](docs/product-guide.md#csp-v1).
 - Telemetry: several signals per CSP packet (`[nodes.<node>.packets.<name>]`), as a real
   housekeeping struct; byte-aligned integers and floats of either byte order, bit fields
   (most significant bit first) and fixed-length arrays, with `scale`/`offset`. See
-  [`docs/v1-scope.md`](docs/v1-scope.md#telemetry-wire-encoding).
+  [`docs/product-guide.md`](docs/product-guide.md#telemetry-wire-encoding).
 - Requests and replies: simulated nodes answer libcsp's ping, uptime, memfree and buf_free
   and requests of their own, and a `request` scenario step asks any node, real or simulated,
-  and checks the reply. See [`docs/v1-scope.md`](docs/v1-scope.md#requests-and-replies).
+  and checks the reply. See [`docs/product-guide.md`](docs/product-guide.md#requests-and-replies).
 - Modules: Generic EPS, OBC Peer (rule engine), Simple Payload, RC thermal
   node -- plus your own, registered the same way the built-ins are
-  ([`docs/writing-a-module.md`](docs/writing-a-module.md)).
+  ([`docs/write-your-module.md`](docs/write-your-module.md)).
 - Transports: in-memory (CI/tests), SocketCAN (Linux HIL), serial KISS (UART,
   USB-serial or a pty) and ZeroMQ (a libcsp `zmqproxy` hub; needs the `zmq`
   extra: `pip install 'cubesat-testbed[zmq]'`).
@@ -367,17 +367,18 @@ sudo ip link set up vcan0
   (`--html`).
 
 Full detail, constraints, and what's deliberately out of scope for v1:
-[`docs/v1-scope.md`](docs/v1-scope.md).
+[`docs/product-guide.md`](docs/product-guide.md).
 
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- [Writing a module](docs/writing-a-module.md)
-- [Product v1 scope](docs/v1-scope.md)
+- [Write your own module](docs/write-your-module.md)
+- [Product guide](docs/product-guide.md)
 - [Config schema reference](configs/schema/module_schema.md)
 - [CSP golden vectors](tests/golden_vectors/README.md)
 - [Roadmap](docs/roadmap.md)
 - [Contributing](CONTRIBUTING.md)
+- [1.2.0 release notes](docs/releases/1.2.0/README.md)
 - [Changelog](CHANGELOG.md)
 
 ## Stack

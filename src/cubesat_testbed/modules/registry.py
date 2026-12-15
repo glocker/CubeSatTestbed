@@ -16,7 +16,7 @@ duplicating that dataclass's own validation rules.
 Registration happens on import, so a third-party module type must be imported
 before the setup config is parsed -- from Python by importing the package, or
 from the CLI with ``cubesat-testbed run --module-import PACKAGE``. See
-``docs/writing-a-module.md`` for the full walkthrough.
+``docs/write-your-module.md`` for the full walkthrough.
 """
 
 from __future__ import annotations

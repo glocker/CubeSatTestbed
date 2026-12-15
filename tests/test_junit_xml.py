@@ -30,6 +30,12 @@ def test_format_junit_xml_emits_one_passing_testcase_with_no_failure_element() -
 
     xml = format_junit_xml(result, wall_time_seconds=1.5)
 
+    assert xml == (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<testsuites><testsuite name="Smoke test" tests="1" failures="0" errors="0" '
+        'skipped="0" time="1.500000"><testcase name="assert_1" classname="Smoke test" '
+        'time="0" /></testsuite></testsuites>'
+    )
     root = ElementTree.fromstring(xml)
     testsuite = root.find("testsuite")
     assert testsuite is not None

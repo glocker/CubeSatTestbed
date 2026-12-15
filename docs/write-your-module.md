@@ -1,4 +1,4 @@
-# Writing a module
+# Write your own module
 
 The core idea of this project is a universal *engine*, not universal subsystem
 *models*. No `generic_eps` will ever match your EPS board, so the first serious
@@ -247,7 +247,7 @@ module without it answers every request with its current `telemetry()`, which is
 layout and sent on the bus, addressed back to the requester. libcsp's standard services
 (ping, uptime, memfree, buf_free) need no module code at all: they are switched on with
 `[nodes.<node>.services]`. See the `requests` example and
-[`docs/v1-scope.md`](v1-scope.md#requests-and-replies).
+[`docs/product-guide.md`](product-guide.md#requests-and-replies).
 
 ## 5. The factory and the registry
 
@@ -423,5 +423,5 @@ every shipped name — that is the entire difference between them and yours.
 - [`configs/schema/module_schema.md`](../configs/schema/module_schema.md) —
   the full setup/scenario schema, including `params`, telemetry layouts and
   OBC rules.
-- [`docs/v1-scope.md`](v1-scope.md) — what v1 deliberately leaves out, so you
+- [`docs/product-guide.md`](product-guide.md) — what v1 deliberately leaves out, so you
   know which limits are decisions rather than gaps.

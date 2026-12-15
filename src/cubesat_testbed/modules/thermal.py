@@ -2,7 +2,7 @@
 
 This module is deliberately the smallest subsystem model in the package that
 is still worth running, because it doubles as the worked example in
-``docs/writing-a-module.md``: one state variable, one first-order ODE, one
+``docs/write-your-module.md``: one state variable, one first-order ODE, one
 command pair, three named faults, and no dependency on any other module. A
 thermal loop that actually closes -- telemetry crosses the bus, an OBC Peer
 rule reads it, the resulting command comes back over the same bus and changes

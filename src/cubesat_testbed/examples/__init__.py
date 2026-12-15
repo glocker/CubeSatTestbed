@@ -120,7 +120,7 @@ EXAMPLES: tuple[Example, ...] = (
     ),
     Example(
         name="thermal-heater",
-        summary="an OBC heater loop closing over the bus; companion to docs/writing-a-module.md",
+        summary="an OBC heater loop closing over the bus; companion to docs/write-your-module.md",
     ),
 )
 

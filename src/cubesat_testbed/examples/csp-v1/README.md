@@ -34,4 +34,4 @@ What to know when you move a setup from CSP v2:
 - addresses are 5 bits; the highest node address is **30** (31 is the broadcast address);
 - `to = "obc"` on a telemetry mapping addresses the frame to the OBC, as a real OBC needs;
 - the same `protocol_version = 1` works over `socketcan`, `kiss` and `zmq` transports; only the
-  `[transport]` block changes (see `docs/v1-scope.md`, section *CSP v1*).
+  `[transport]` block changes (see `docs/product-guide.md`, section *CSP v1*).

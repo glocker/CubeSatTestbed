@@ -12,7 +12,7 @@ of that, and the scenario is the OBC asking.
   answered with the `housekeeping` packet. That packet has `periodic = false`, so it is never
   beaconed, only sent as a reply; `generic_eps` has no request code at all, so the reply is
   built from its current telemetry values (a module can define `answer_request` to decide
-  itself, see `docs/writing-a-module.md`).
+  itself, see `docs/write-your-module.md`).
 - A `request` step sends from a simulated node (`source`) to any node (`target`), waits up to
   `timeout` for the reply on the bus, and reports one result for the reply plus one per
   `expect` entry, each checking a decoded reply field.
