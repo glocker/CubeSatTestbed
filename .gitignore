@@ -10,3 +10,6 @@ dist/
 build/
 *.egg-info/
 tests/golden_vectors/bin/
+
+# README uses copied asset in docs/images/
+docs/demo/demo.gif
