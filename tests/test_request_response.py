@@ -169,7 +169,7 @@ def test_successive_requests_take_successive_ephemeral_ports() -> None:
 
 def test_ping_works_on_csp_v1() -> None:
     result, _out, trace = _run(
-        "protocol_version = 1\n" + _setup(SERVICES),
+        "csp_protocol_version = 1\n" + _setup(SERVICES),
         "  - {action: request, source: obc, target: eps, service: ping}\n",
     )
 

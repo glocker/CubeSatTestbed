@@ -345,7 +345,7 @@ sudo ip link set up vcan0
 ## Product capabilities at a glance
 
 - Protocol: CSP v2 (CFP2 fragmentation for packets longer than one CAN frame) or CSP v1
-  (`protocol_version = 1` in the setup: CFP1 framing on CAN, 5-bit addresses), over CAN,
+  (`csp_protocol_version = 1` in the setup: CFP1 framing on CAN, 5-bit addresses), over CAN,
   a KISS serial line or a ZeroMQ hub; classic CAN 2.0, extended 29-bit IDs. See
   [`docs/product-guide.md`](docs/product-guide.md#csp-v1).
 - Telemetry: several signals per CSP packet (`[nodes.<node>.packets.<name>]`), as a real
@@ -368,6 +368,17 @@ sudo ip link set up vcan0
 
 Full detail, constraints, and what's deliberately out of scope for v1:
 [`docs/product-guide.md`](docs/product-guide.md).
+
+## Feedback and ideas
+
+Found a bug, need support for a setup the testbed cannot describe, or have an idea for a
+feature? Open a [GitHub issue](https://github.com/glocker/CubeSatTestbed/issues). Include the
+setup and scenario when they are relevant, remove credentials or mission-sensitive data, and
+attach `--trace` output or an HTML report when it helps reproduce the behavior.
+
+Development notes for the maintainer, and the commands used by CI, are in
+[`CONTRIBUTING.md`](CONTRIBUTING.md). External contributions are welcome but not required;
+an issue describing the use case is useful on its own.
 
 ## Documentation
 

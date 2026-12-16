@@ -1568,7 +1568,7 @@ def build_runtime(
             participant.address for participant in participants.values() if participant.is_simulated
         ),
         max_packet_bytes=max(node.max_packet_bytes for node in setup.nodes.values()),
-        protocol_version=setup.protocol_version,
+        csp_protocol_version=setup.csp_protocol_version,
     )
     bus_faults: FaultInjectingTransport | None = None
     if isinstance(transport, InMemoryBusAdapter):

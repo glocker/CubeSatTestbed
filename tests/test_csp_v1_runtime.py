@@ -1,7 +1,7 @@
 """CSP v1 selected from the setup: config, adapters, the runner, traces and bus faults.
 
 The codec itself is tested in ``test_csp_v1.py`` against the golden vectors; here the
-question is that a setup with ``protocol_version = 1`` runs end to end on CFP1 frames, never
+question is that a setup with ``csp_protocol_version = 1`` runs end to end on CFP1 frames, never
 on CFP2 ones, and that v2 setups are untouched.
 """
 
@@ -125,7 +125,7 @@ def _setup_text(
     command_payload: str = "00",
     extra: str = "",
 ) -> str:
-    version_line = "" if version is None else f"protocol_version = {version}\n"
+    version_line = "" if version is None else f"csp_protocol_version = {version}\n"
     return (
         SETUP.format(
             version_line=version_line,
@@ -154,9 +154,9 @@ def _run(
 # --- the setup ------------------------------------------------------------------------------
 
 
-def test_the_protocol_version_defaults_to_csp_v2() -> None:
-    assert parse_testbed_config(_setup_text(None)).protocol_version == 2
-    assert parse_testbed_config(_setup_text(1)).protocol_version == 1
+def test_the_csp_protocol_version_defaults_to_csp_v2() -> None:
+    assert parse_testbed_config(_setup_text(None)).csp_protocol_version == 2
+    assert parse_testbed_config(_setup_text(1)).csp_protocol_version == 1
 
 
 def test_csp_v1_is_accepted_on_every_transport() -> None:
@@ -170,14 +170,22 @@ def test_csp_v1_is_accepted_on_every_transport() -> None:
         ),
     ):
         setup = parse_testbed_config(_setup_text(1, transport=transport))
-        assert setup.protocol_version == 1
+        assert setup.csp_protocol_version == 1
 
 
-def test_an_unknown_protocol_version_is_rejected() -> None:
+def test_an_unknown_csp_protocol_version_is_rejected() -> None:
     with pytest.raises(ValidationError):
         parse_testbed_config(_setup_text(3))
     with pytest.raises(ValidationError):
         parse_testbed_config(_setup_text(0))
+
+
+def test_the_old_csp_protocol_version_key_is_rejected() -> None:
+    old_key = f"protocol{chr(95)}version"
+    text = _setup_text(1).replace("csp_protocol_version", old_key, 1)
+
+    with pytest.raises(ValidationError, match=r"protocol.version"):
+        parse_testbed_config(text)
 
 
 @pytest.mark.parametrize(
@@ -210,18 +218,18 @@ def test_the_highest_usable_v1_address_is_30() -> None:
 
 def test_adapters_speak_csp_v2_unless_told_otherwise() -> None:
     assert InMemoryBusAdapter().can_protocol.version == 2
-    assert InMemoryBusAdapter(protocol_version=1).can_protocol.version == 1
+    assert InMemoryBusAdapter(csp_protocol_version=1).can_protocol.version == 1
     assert SocketCanAdapter(bus=_FakeBus()).can_protocol.version == 2
-    assert SocketCanAdapter(bus=_FakeBus(), protocol_version=1).can_protocol.version == 1
+    assert SocketCanAdapter(bus=_FakeBus(), csp_protocol_version=1).can_protocol.version == 1
 
 
-def test_an_unknown_adapter_protocol_version_is_refused() -> None:
+def test_an_unknown_adapter_csp_protocol_version_is_refused() -> None:
     with pytest.raises(ValueError, match="1 or 2"):
-        InMemoryBusAdapter(protocol_version=3)
+        InMemoryBusAdapter(csp_protocol_version=3)
 
 
 def test_decorators_report_the_version_of_the_adapter_they_wrap() -> None:
-    bus = InMemoryBusAdapter(protocol_version=1)
+    bus = InMemoryBusAdapter(csp_protocol_version=1)
     faults = FaultInjectingTransport(bus, now=lambda: 0, schedule=lambda _d, _a: None)
     tracing = TracingTransportAdapter(faults)
 
@@ -232,14 +240,16 @@ def test_decorators_report_the_version_of_the_adapter_they_wrap() -> None:
 def test_the_factory_builds_a_v1_adapter_from_the_setup() -> None:
     setup = parse_testbed_config(_setup_text(1))
 
-    adapter = build_transport_adapter(setup.transport, protocol_version=setup.protocol_version)
+    adapter = build_transport_adapter(
+        setup.transport, csp_protocol_version=setup.csp_protocol_version
+    )
 
     assert adapter.can_protocol.version == 1
 
 
 def test_a_v1_sender_produces_the_frames_libcsp_does() -> None:
     ping = next(v for v in load_golden_vectors(CSP_V1_CAN_VECTOR_DIR) if v.name == "ping")
-    sender = InMemoryBusAdapter(protocol_version=1).new_sender(max_packet_bytes=256)
+    sender = InMemoryBusAdapter(csp_protocol_version=1).new_sender(max_packet_bytes=256)
     fields = CspFields(priority=2, source=1, destination=2, destination_port=1, source_port=18)
 
     frames = sender.frames(fields, b"\x55")
@@ -249,7 +259,7 @@ def test_a_v1_sender_produces_the_frames_libcsp_does() -> None:
 
 
 def test_a_v1_sender_refuses_what_v1_cannot_carry() -> None:
-    sender = InMemoryBusAdapter(protocol_version=1).new_sender(max_packet_bytes=256)
+    sender = InMemoryBusAdapter(csp_protocol_version=1).new_sender(max_packet_bytes=256)
     fields = CspFields(priority=2, source=1, destination=40, destination_port=1, source_port=1)
 
     with pytest.raises(ValueError, match="cannot be carried by CSP v1"):
@@ -289,7 +299,7 @@ def test_socketcan_v1_sends_and_receives_v1_frames() -> None:
     bus = _FakeBus(
         [can.Message(arbitration_id=f.can_id, data=f.data, is_extended_id=True) for f in frames]
     )
-    adapter = SocketCanAdapter(bus=bus, protocol_version=1)
+    adapter = SocketCanAdapter(bus=bus, csp_protocol_version=1)
 
     adapter.send(frames[0], source=2)
     received = [adapter.receive() for _ in frames]
@@ -299,12 +309,12 @@ def test_socketcan_v1_sends_and_receives_v1_frames() -> None:
     assert all(isinstance(e.frame, CspV1CanFrame) for e in received if e is not None)
 
 
-def test_socketcan_refuses_a_frame_of_the_other_protocol_version() -> None:
+def test_socketcan_refuses_a_frame_of_the_other_csp_protocol_version() -> None:
     v2_frame = CspCanFrame(can_id=0x10004083, data=b"\x00\x04\x14\x80\x55")
     v1_frame = _v1_frames()[0]
 
     with pytest.raises(TransportError, match="speaks CSP v1"):
-        SocketCanAdapter(bus=_FakeBus(), protocol_version=1).send(v2_frame)
+        SocketCanAdapter(bus=_FakeBus(), csp_protocol_version=1).send(v2_frame)
     with pytest.raises(TransportError, match="speaks CSP v2"):
         SocketCanAdapter(bus=_FakeBus()).send(v1_frame)
 
@@ -466,7 +476,7 @@ def test_a_v1_run_over_socketcan_reads_a_peers_telemetry(monkeypatch: pytest.Mon
     monkeypatch.setattr(
         runner_module,
         "build_transport_adapter",
-        lambda *_a, **_k: SocketCanAdapter(interface="vcan0", bus=bus, protocol_version=1),
+        lambda *_a, **_k: SocketCanAdapter(interface="vcan0", bus=bus, csp_protocol_version=1),
     )
     setup = parse_testbed_config(setup_text)
     scenario = parse_scenario(

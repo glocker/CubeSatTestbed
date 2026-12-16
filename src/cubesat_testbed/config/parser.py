@@ -867,7 +867,7 @@ class TestbedConfig(BaseModel):
 
     model_config = _SCHEMA_MODEL_CONFIG
 
-    protocol_version: Literal[1, 2] = 2
+    csp_protocol_version: Literal[1, 2] = 2
     """CSP protocol version of the whole setup: every node and every frame is v1 or v2."""
     transport: TransportConfig
     nodes: dict[str, NodeConfig] = Field(min_length=1)
@@ -878,7 +878,7 @@ class TestbedConfig(BaseModel):
         self._validate_node_names()
         self._validate_unique_addresses()
         self._validate_transport_mode_combination()
-        self._validate_protocol_version()
+        self._validate_csp_protocol_version()
         self._validate_bus_faults_transport()
         self._validate_command_mappings()
         self._validate_telemetry_mappings()
@@ -953,8 +953,8 @@ class TestbedConfig(BaseModel):
                     f"in-memory transport was configured for {joined_nodes}"
                 )
 
-    def _validate_protocol_version(self) -> None:
-        if self.protocol_version != 1:
+    def _validate_csp_protocol_version(self) -> None:
+        if self.csp_protocol_version != 1:
             return
         for node_name, node in self.nodes.items():
             if node.address > CSP_V1_ADDRESS_MAX:

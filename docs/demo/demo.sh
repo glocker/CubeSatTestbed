@@ -9,9 +9,9 @@
 # non-zero exit code is the point of the demo.
 set -u
 
-# Every command below exists in 1.1.0, so the demo installs the published
-# package. Point this at git+https://github.com/glocker/CubeSatTestbed@main to
-# record something that has landed on main but is not released yet.
+# By default this demonstrates the published package. Before a release, point
+# INSTALL_SPEC at the locally built wheel so the recording exercises the exact
+# artifact that will be uploaded rather than an older PyPI version.
 INSTALL_SPEC="${INSTALL_SPEC:-cubesat-testbed}"
 
 TYPE_DELAY="${TYPE_DELAY:-0.03}"   # seconds per typed character

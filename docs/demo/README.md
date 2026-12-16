@@ -34,16 +34,36 @@ Two things are the point of the demo and should survive any edit:
   script breaks the injected battery level so the FDIR rule never trips, and
   the assertion fails with the observed value — which is exactly what CI sees.
 
-## What it installs
+## Record the 1.2.0 wheel on the virtual machine
 
-`demo.sh` installs the published `cubesat-testbed` package, which is what a
-viewer of the recording would type. To demonstrate something that has landed on
-`main` but is not released yet, override `INSTALL_SPEC`:
+Record the artifact that will be published, not the older package currently on PyPI and not a
+moving Git branch. From a real terminal on the virtual machine:
 
 ```sh
-INSTALL_SPEC=git+https://github.com/glocker/CubeSatTestbed@main docs/demo/record.sh
+cd ~/CubesatTestbed
+rm -rf dist
+uv build
+ls -lh dist/cubesat_testbed-1.2.0-py3-none-any.whl
 ```
 
-The GIF currently committed was recorded that way, just before the 1.1.0
-release, and shows the git URL. Re-recording it against PyPI is worth doing the
-next time the output changes.
+Run the scripted session once without recording so an installation or output problem does not
+waste a cast:
+
+```sh
+INSTALL_SPEC="$PWD/dist/cubesat_testbed-1.2.0-py3-none-any.whl" docs/demo/demo.sh
+```
+
+The last scenario is deliberately expected to fail with exit code 1; that is part of the demo.
+If the output is correct, size an interactive terminal to roughly 100 columns by 30 rows and
+record it:
+
+```sh
+INSTALL_SPEC="$PWD/dist/cubesat_testbed-1.2.0-py3-none-any.whl" docs/demo/record.sh
+cp docs/demo/demo.gif docs/images/demo.gif
+git diff --stat -- docs/images/demo.gif
+git status --short
+```
+
+Preview `docs/images/demo.gif` before committing it. The recorded install command shows the local
+wheel path because PyPI publication happens only after the release tag; viewers still use the
+normal `pip install cubesat-testbed` command shown in the top-level README.

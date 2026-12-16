@@ -1,4 +1,9 @@
-# Contributing
+# Development guide
+
+This is primarily the maintainer's development checklist. If you only want to report a bug,
+request support for a setup or suggest an idea, open a
+[GitHub issue](https://github.com/glocker/CubeSatTestbed/issues); no code contribution is
+required. Pull requests are still welcome when someone wants to provide one.
 
 ## Tooling
 

@@ -12,11 +12,11 @@ and rule names) start with a letter and contain only letters, digits, `_`, or `-
 
 ### Protocol version
 
-`protocol_version` selects one CSP version for the entire setup. It defaults to
+`csp_protocol_version` selects one CSP version for the entire setup. It defaults to
 `2`; every node and every link packet in a run uses the selected version.
 
 ```toml
-protocol_version = 1 # 1 or 2; default 2
+csp_protocol_version = 1 # 1 or 2; default 2
 ```
 
 | Setting | CSP v1 | CSP v2 |
@@ -44,7 +44,7 @@ type = "in-memory"
 ```
 
 The deterministic CI/default transport. It carries extended classic-CAN frames
-and uses CFP1 or CFP2 according to `protocol_version`. It is the only transport
+and uses CFP1 or CFP2 according to `csp_protocol_version`. It is the only transport
 that accepts bus-fault rules. A node with `mode = "hardware"` is not allowed on
 this transport.
 

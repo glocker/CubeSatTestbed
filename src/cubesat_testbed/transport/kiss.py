@@ -34,12 +34,12 @@ class KissAdapter(WholePacketAdapter):
         *,
         local_addresses: Iterable[int] = (),
         max_packet_bytes: int = CSP_V2_DEFAULT_MAX_PACKET_BYTES,
-        protocol_version: int = 2,
+        csp_protocol_version: int = 2,
     ) -> None:
         super().__init__(
             local_addresses=local_addresses,
             max_packet_bytes=max_packet_bytes,
-            protocol_version=protocol_version,
+            csp_protocol_version=csp_protocol_version,
         )
         self._line = line
         self._decoder = self._protocol.new_kiss_decoder(max_packet_bytes=max_packet_bytes)
@@ -52,7 +52,7 @@ class KissAdapter(WholePacketAdapter):
         baudrate: int = 115200,
         local_addresses: Iterable[int] = (),
         max_packet_bytes: int = CSP_V2_DEFAULT_MAX_PACKET_BYTES,
-        protocol_version: int = 2,
+        csp_protocol_version: int = 2,
     ) -> KissAdapter:
         """Open ``device`` and wrap it."""
 
@@ -60,7 +60,7 @@ class KissAdapter(WholePacketAdapter):
             TermiosSerialLine.open(device, baudrate=baudrate),
             local_addresses=local_addresses,
             max_packet_bytes=max_packet_bytes,
-            protocol_version=protocol_version,
+            csp_protocol_version=csp_protocol_version,
         )
 
     def payload_limit(self, max_packet_bytes: int) -> int:

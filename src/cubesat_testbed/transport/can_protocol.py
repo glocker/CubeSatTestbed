@@ -1,6 +1,6 @@
 """Which CSP protocol version a CAN link speaks, as one object the runtime asks.
 
-A setup selects exactly one CSP version (``protocol_version``). The two codecs,
+A setup selects exactly one CSP version (``csp_protocol_version``). The two codecs,
 :mod:`~cubesat_testbed.protocol.csp_v2` (CFP2) and :mod:`~cubesat_testbed.protocol.csp_v1`
 (CFP1), stay apart and know nothing of each other. This module is the single place that
 knows both: it hands the rest of the runtime what differs per version -- how a packet becomes

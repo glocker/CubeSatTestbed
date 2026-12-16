@@ -6,7 +6,7 @@
 # header, a length and at most two payload bytes, so even the EPS's 4-byte float takes two frames
 # (`cfp=begin rem=1` then `cfp=end rem=0`). The highest usable node address is 30; 31 is the
 # broadcast address and setup validation says so.
-protocol_version = 1
+csp_protocol_version = 1
 
 [transport]
 type = "in-memory"

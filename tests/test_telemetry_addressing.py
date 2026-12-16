@@ -114,7 +114,7 @@ class _Bus:
 
 
 def _version_line(version: int) -> str:
-    return "" if version == 2 else "protocol_version = 1\n"
+    return "" if version == 2 else "csp_protocol_version = 1\n"
 
 
 def _board_frames(version: int, destination: int) -> list[can.Message]:
@@ -135,7 +135,9 @@ def _run_board(
     monkeypatch.setattr(
         runner_module,
         "build_transport_adapter",
-        lambda *_a, **_k: SocketCanAdapter(interface="vcan0", bus=bus, protocol_version=version),
+        lambda *_a, **_k: SocketCanAdapter(
+            interface="vcan0", bus=bus, csp_protocol_version=version
+        ),
     )
     setup = parse_testbed_config(
         BOARD_SETUP.format(version_line=_version_line(version), to_line=to_line)

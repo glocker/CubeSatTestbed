@@ -65,7 +65,7 @@ src/cubesat_testbed/
      reached and observed purely as CSP traffic over the configured transport.
 
 3. **Protocol and transport adapters**
-   - Protocol: CSP v2 and CSP v1, selected per setup by `protocol_version`;
+   - Protocol: CSP v2 and CSP v1, selected per setup by `csp_protocol_version`;
      `transport/can_protocol.py` (CAN) and `transport/whole_packet_protocol.py` (KISS, ZeroMQ) are
      the one place that knows both and hand the runtime what differs (sender, reassembler or
      codec, frame type).

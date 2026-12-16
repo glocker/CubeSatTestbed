@@ -70,10 +70,10 @@ class SocketCanAdapter(TransportAdapter):
         receive_own_messages: bool = False,
         send_timeout: float | None = 0.0,
         bus: CanBusLike | None = None,
-        protocol_version: int = 2,
+        csp_protocol_version: int = 2,
         local_addresses: Iterable[int] = (),
     ) -> None:
-        self._can_protocol = can_protocol_for(protocol_version)
+        self._can_protocol = can_protocol_for(csp_protocol_version)
         self.interface = _validate_interface(interface)
         self.receive_own_messages = _validate_bool("receive_own_messages", receive_own_messages)
         self.send_timeout = _validate_optional_timeout("send_timeout", send_timeout)

@@ -210,7 +210,7 @@ def test_a_real_libcsp_kiss_receiver_enforces_its_buffer_boundary(
 
 
 def _version_line(version: int) -> str:
-    return "" if version == 2 else "protocol_version = 1\n"
+    return "" if version == 2 else "csp_protocol_version = 1\n"
 
 
 BOARD_SETUP = """

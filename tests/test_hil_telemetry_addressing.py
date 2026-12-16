@@ -99,7 +99,7 @@ def _interface() -> str:
 
 
 def _version_line(version: int) -> str:
-    return "" if version == 2 else "protocol_version = 1\n"
+    return "" if version == 2 else "csp_protocol_version = 1\n"
 
 
 def _board_frames(version: int) -> list[tuple[int, bytes]]:

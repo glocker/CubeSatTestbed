@@ -1,6 +1,6 @@
 # Added: CSP v1
 
-Set `protocol_version = 1` at the top level of a setup to run the whole testbed as CSP v1;
+Set `csp_protocol_version = 1` at the top level of a setup to run the whole testbed as CSP v1;
 CSP v2 remains the default. CSP v1 works over in-memory CAN, SocketCAN, serial KISS, and
 ZeroMQ, with CFP1 fragmentation on CAN and protocol-appropriate whole-packet framing on KISS
 and ZeroMQ.

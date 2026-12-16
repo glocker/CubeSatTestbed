@@ -247,7 +247,7 @@ def _packet(destination: int, payload: bytes = b"\x55") -> CspV1PacketFrame:
 
 def test_a_v1_kiss_adapter_keeps_local_packets_inside_and_puts_the_rest_on_the_line() -> None:
     line = _LoopLine()
-    adapter = KissAdapter(line, local_addresses=[2], protocol_version=1)
+    adapter = KissAdapter(line, local_addresses=[2], csp_protocol_version=1)
 
     local = adapter.send(_packet(2), source=1)
     out = adapter.send(_packet(9, b"\xc0\x01"), source=1)
@@ -261,7 +261,7 @@ def test_a_v1_kiss_adapter_keeps_local_packets_inside_and_puts_the_rest_on_the_l
 
 def test_a_v1_kiss_adapter_reads_frames_and_reports_what_it_rejects() -> None:
     line = _LoopLine()
-    adapter = KissAdapter(line, local_addresses=[3], protocol_version=1)
+    adapter = KissAdapter(line, local_addresses=[3], csp_protocol_version=1)
     bad = bytearray(encode_kiss_frame(_packet(3).fields, b"\x07"))
     bad[-3] ^= 0xFF
     line.incoming += encode_kiss_frame(_packet(3, b"\x07").fields, b"\x07") + bytes(bad)
@@ -275,7 +275,7 @@ def test_a_v1_kiss_adapter_reads_frames_and_reports_what_it_rejects() -> None:
 
 def test_a_v1_zmq_adapter_publishes_and_receives_v1_messages() -> None:
     link = _FakeLink()
-    adapter = ZmqAdapter(link, local_addresses=[2], protocol_version=1)
+    adapter = ZmqAdapter(link, local_addresses=[2], csp_protocol_version=1)
 
     adapter.send(_packet(9), source=1)
     link.incoming.append(encode_zmq_message(CspV1Fields(2, 5, 2, 1, 18), b"\x07"))
@@ -296,13 +296,13 @@ def test_an_adapter_refuses_a_packet_of_the_other_version() -> None:
     )
 
     with pytest.raises(TransportError, match="speaks CSP v1"):
-        KissAdapter(_LoopLine(), protocol_version=1).send(v2_packet)
+        KissAdapter(_LoopLine(), csp_protocol_version=1).send(v2_packet)
     with pytest.raises(TransportError, match="speaks CSP v2"):
         ZmqAdapter(_FakeLink()).send(_packet(9))
 
 
 def test_a_v1_sender_builds_one_v1_frame_and_refuses_what_v1_cannot_carry() -> None:
-    adapter = KissAdapter(_LoopLine(), protocol_version=1)
+    adapter = KissAdapter(_LoopLine(), csp_protocol_version=1)
     sender = adapter.new_sender(max_packet_bytes=12)
     fine = CspFields(priority=2, source=1, destination=2, destination_port=1, source_port=1)
 
@@ -320,13 +320,15 @@ def test_a_v1_sender_builds_one_v1_frame_and_refuses_what_v1_cannot_carry() -> N
 
 def test_the_factory_builds_v1_adapters_from_the_setup() -> None:
     setup = parse_testbed_config(
-        "protocol_version = 1\n"
+        "csp_protocol_version = 1\n"
         '[transport]\ntype = "zmq"\npublish_endpoint = "tcp://127.0.0.1:6000"\n'
         'subscribe_endpoint = "tcp://127.0.0.1:7000"\nsettle_seconds = 0.0\n'
         '[nodes.a]\nmode = "software"\naddress = 1\n'
     )
 
-    adapter = build_transport_adapter(setup.transport, protocol_version=setup.protocol_version)
+    adapter = build_transport_adapter(
+        setup.transport, csp_protocol_version=setup.csp_protocol_version
+    )
     try:
         assert isinstance(adapter, ZmqAdapter)
         assert (
@@ -344,7 +346,7 @@ def test_the_factory_builds_v1_adapters_from_the_setup() -> None:
 # --- scenarios -----------------------------------------------------------------------------------
 
 KISS_SETUP = """
-protocol_version = 1
+csp_protocol_version = 1
 
 [transport]
 type = "kiss"

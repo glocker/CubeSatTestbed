@@ -49,7 +49,7 @@ class WholePacketAdapter(TransportAdapter):
     each is also the endpoint id of its receive queue. ``max_packet_bytes`` is the
     receive buffer applied to what arrives on the link (the largest of the nodes'
     limits); each destination node's own limit is enforced again by the runner.
-    ``protocol_version`` is the CSP version the link speaks (2 unless the setup selects 1).
+    ``csp_protocol_version`` is the CSP version the link speaks (2 unless the setup selects 1).
     """
 
     link_name: str = ""
@@ -60,9 +60,9 @@ class WholePacketAdapter(TransportAdapter):
         *,
         local_addresses: Iterable[int] = (),
         max_packet_bytes: int = CSP_V2_DEFAULT_MAX_PACKET_BYTES,
-        protocol_version: int = 2,
+        csp_protocol_version: int = 2,
     ) -> None:
-        self._protocol = whole_packet_protocol_for(protocol_version)
+        self._protocol = whole_packet_protocol_for(csp_protocol_version)
         self._local_addresses = frozenset(local_addresses)
         self._max_packet_bytes = max_packet_bytes
         self._monitor: deque[TransportEnvelope] = deque()

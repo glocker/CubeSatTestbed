@@ -364,13 +364,13 @@ fragmented like any other packet.
 A setup selects exactly one CSP version for the whole run:
 
 ```toml
-protocol_version = 1   # at the top of setup.toml; the default is 2
+csp_protocol_version = 1   # at the top of setup.toml; the default is 2
 
 [transport]
 type = "in-memory"     # or "socketcan", "kiss", "zmq"
 ```
 
-With `protocol_version = 1` every node, command, telemetry signal and frame is CSP v1, on
+With `csp_protocol_version = 1` every node, command, telemetry signal and frame is CSP v1, on
 every transport: framed for CAN by CFP 1.x over `in-memory` and `socketcan`, and as one unit
 per packet over `kiss` and `zmq` (see [below](#csp-v1-over-kiss-and-zeromq)). The two versions
 are different code paths that share no codec code (`protocol/csp_v1*.py` and

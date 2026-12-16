@@ -36,8 +36,10 @@ class InMemoryBusAdapter(TransportAdapter):
     they connect; a sender does not receive its own frame on its endpoint queue.
     """
 
-    def __init__(self, *, endpoints: Iterable[EndpointId] = (), protocol_version: int = 2) -> None:
-        self._can_protocol = can_protocol_for(protocol_version)
+    def __init__(
+        self, *, endpoints: Iterable[EndpointId] = (), csp_protocol_version: int = 2
+    ) -> None:
+        self._can_protocol = can_protocol_for(csp_protocol_version)
         self._monitor_queue: deque[TransportEnvelope] = deque()
         self._endpoint_queues: dict[EndpointId, deque[TransportEnvelope]] = {}
         self._next_sequence = 0

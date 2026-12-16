@@ -26,7 +26,7 @@ def build_transport_adapter(
     socketcan_send_timeout: float | None = 0.0,
     local_addresses: Iterable[int] = (),
     max_packet_bytes: int = 256,
-    protocol_version: int = 2,
+    csp_protocol_version: int = 2,
 ) -> TransportAdapter:
     """Build the concrete transport adapter described by ``config``.
 
@@ -41,18 +41,18 @@ def build_transport_adapter(
     locally (unless ``receive_own_messages`` already returns it). ``max_packet_bytes``
     applies only to the whole-packet links: the receive buffer applied to what is read.
 
-    ``protocol_version`` is the CSP version the link speaks: v1 or v2 on every transport.
+    ``csp_protocol_version`` is the CSP version the link speaks: v1 or v2 on every transport.
     """
 
     if isinstance(config, InMemoryTransportConfig):
-        return InMemoryBusAdapter(endpoints=endpoints, protocol_version=protocol_version)
+        return InMemoryBusAdapter(endpoints=endpoints, csp_protocol_version=csp_protocol_version)
     if isinstance(config, SocketCanTransportConfig):
         return SocketCanAdapter(
             interface=config.interface,
             receive_own_messages=config.receive_own_messages,
             send_timeout=socketcan_send_timeout,
             bus=socketcan_bus,
-            protocol_version=protocol_version,
+            csp_protocol_version=csp_protocol_version,
             local_addresses=local_addresses,
         )
     if isinstance(config, KissTransportConfig):
@@ -61,7 +61,7 @@ def build_transport_adapter(
             baudrate=config.baudrate,
             local_addresses=local_addresses,
             max_packet_bytes=max_packet_bytes,
-            protocol_version=protocol_version,
+            csp_protocol_version=csp_protocol_version,
         )
     if isinstance(config, ZmqTransportConfig):
         return ZmqAdapter.open(
@@ -70,7 +70,7 @@ def build_transport_adapter(
             settle_seconds=config.settle_seconds,
             local_addresses=local_addresses,
             max_packet_bytes=max_packet_bytes,
-            protocol_version=protocol_version,
+            csp_protocol_version=csp_protocol_version,
         )
     raise TypeError(f"unsupported transport config type {type(config).__name__}")
 

@@ -40,12 +40,12 @@ class ZmqAdapter(WholePacketAdapter):
         *,
         local_addresses: Iterable[int] = (),
         max_packet_bytes: int = CSP_V2_DEFAULT_MAX_PACKET_BYTES,
-        protocol_version: int = 2,
+        csp_protocol_version: int = 2,
     ) -> None:
         super().__init__(
             local_addresses=local_addresses,
             max_packet_bytes=max_packet_bytes,
-            protocol_version=protocol_version,
+            csp_protocol_version=csp_protocol_version,
         )
         self._link = link
 
@@ -58,7 +58,7 @@ class ZmqAdapter(WholePacketAdapter):
         settle_seconds: float = 0.5,
         local_addresses: Iterable[int] = (),
         max_packet_bytes: int = CSP_V2_DEFAULT_MAX_PACKET_BYTES,
-        protocol_version: int = 2,
+        csp_protocol_version: int = 2,
     ) -> ZmqAdapter:
         """Connect to a hub and wrap the connection."""
 
@@ -66,7 +66,7 @@ class ZmqAdapter(WholePacketAdapter):
             PyzmqMessageLink(publish_endpoint, subscribe_endpoint, settle_seconds=settle_seconds),
             local_addresses=local_addresses,
             max_packet_bytes=max_packet_bytes,
-            protocol_version=protocol_version,
+            csp_protocol_version=csp_protocol_version,
         )
 
     def _emit(self, packet: WholePacketFrame) -> WholePacketFrame:
