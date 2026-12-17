@@ -7,6 +7,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Added `cubesat-testbed import-layout` for fixed Kaitai Struct, documented ICD CSV and XTCE
+  telemetry layouts. It generates ordinary packet TOML and reports unsupported source fields
+  individually instead of dropping them.
+
 ## [1.2.0] - 2026-12-15
 
 Detailed, topic-oriented notes are collected in the

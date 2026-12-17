@@ -41,6 +41,7 @@ dev = [
     "pytest-asyncio>=0.24",
     "pyzmq>=25",
     "ruff>=0.6",
+    "types-pyyaml>=6.0.12.20261217",
 ]
 zmq = [
     "pyzmq>=25",
@@ -67,3 +68,6 @@ markers = [
 [tool.mypy]
 python_version = "3.11"
 strict = true
+
+[dependency-groups]
+dev = []

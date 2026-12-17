@@ -1,0 +1,7 @@
+name = "qube.ksy"
+source = "satnogs-decoders ksy/qube.ksy"
+source_url = "https://gitlab.com/librespacefoundation/satnogs/satnogs-decoders/-/blob/v1.132.1/ksy/qube.ksy"
+satnogs_decoders_version = "1.132.1"
+license = "GPL-3.0-or-later"
+use = "Test-only independent layout oracle; tests/ is not included in the CubeSatTestbed wheel."
+selected_type = "telemetry_payload"

@@ -29,6 +29,7 @@ from cubesat_testbed.examples import (
     available_examples,
     get_example,
 )
+from cubesat_testbed.layout_import import LayoutImportError, import_layout, render_packet_toml
 from cubesat_testbed.report import RunRecorder, write_report
 from cubesat_testbed.scenario import (
     ScenarioRunResult,
@@ -192,11 +193,60 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     init_parser.set_defaults(handler=_init_command)
 
+    import_parser = subcommands.add_parser(
+        "import-layout",
+        help="convert a Kaitai, ICD CSV or XTCE layout to setup TOML",
+        description=(
+            "Read one fixed telemetry layout and write an editable "
+            "[nodes.<node>.packets.<packet>] TOML section. Unsupported source elements are "
+            "reported individually and never omitted silently."
+        ),
+    )
+    import_parser.add_argument("format", choices=("ksy", "csv", "xtce"))
+    import_parser.add_argument("path", type=Path, metavar="PATH")
+    import_parser.add_argument("--node", required=True, metavar="NAME")
+    import_parser.add_argument("--packet", required=True, metavar="NAME")
+    import_parser.add_argument("--source-port", required=True, type=int, metavar="PORT")
+    import_parser.add_argument("--destination-port", required=True, type=int, metavar="PORT")
+    import_parser.add_argument("--to", dest="destination_node", metavar="NODE")
+    root_group = import_parser.add_mutually_exclusive_group()
+    root_group.add_argument("--type", dest="kaitai_type", metavar="NAME")
+    root_group.add_argument("--container", dest="xtce_container", metavar="NAME")
+    import_parser.add_argument("-o", "--output", type=Path, metavar="PATH")
+    import_parser.set_defaults(handler=_import_layout_command)
+
     return parser
 
 
 def _example_name_list() -> str:
     return ", ".join(example.name for example in available_examples())
+
+
+def _import_layout_command(args: argparse.Namespace) -> int:
+    root = args.kaitai_type if args.format == "ksy" else args.xtce_container
+    try:
+        layout = import_layout(args.path, source_format=args.format, root=root)
+        rendered = render_packet_toml(
+            layout,
+            node=args.node,
+            packet=args.packet,
+            source_port=args.source_port,
+            destination_port=args.destination_port,
+            destination_node=args.destination_node,
+        )
+        if args.output is None:
+            print(rendered, end="")
+        else:
+            args.output.write_text(rendered, encoding="utf-8")
+    except (LayoutImportError, OSError, ValueError) as exc:
+        _print_error(
+            str(exc),
+            json_output=False,
+            exit_code=_EXIT_EXECUTION_ERROR,
+            kind="execution_error",
+        )
+        return _EXIT_EXECUTION_ERROR
+    return _EXIT_SUCCESS
 
 
 def _run_command(args: argparse.Namespace) -> int:

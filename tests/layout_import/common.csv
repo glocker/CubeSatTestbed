@@ -1,0 +1,6 @@
+name,byte_offset,type,byte_length,endian,bit_offset,bit_length,count,units,scale,offset,min,max,enum
+voltage_mv,0,uint,2,little,,,,mV,,,,,
+temperature_c,2,int,1,little,,,,degC,,,,,
+state,3,uint,,,0,2,,,,,,,
+reserved,3,uint,,,2,6,,,,,,,
+cell_mv,4,uint,2,little,,,3,mV,,,,,
