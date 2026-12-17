@@ -586,6 +586,17 @@ Two consequences worth knowing:
 `cubesat_testbed.protocol.telemetry_codec` bridges declarative config to the
 signal codec.
 
+### Importing an existing layout
+
+`cubesat-testbed import-layout` generates a packet section from a Kaitai Struct `.ksy`, the
+project's documented ICD CSV columns, or a fixed XTCE sequence container. The source provides
+payload fields but not CSP addressing, so the command requires the node, packet and ports; it
+writes editable TOML to stdout or `--output`. If a selected source contains unsupported fields,
+the command reports every one and writes no partial section.
+
+See [Importing telemetry layouts](import-layouts.md) for commands, the exact CSV column contract,
+the supported Kaitai/XTCE subsets and their deliberate rejection rules.
+
 ### Arrays in scenarios and rules
 
 An array field's signal (`eps.telemetry.cell_voltages_v`) has a tuple value, and

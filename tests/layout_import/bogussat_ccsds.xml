@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Extracted without semantic changes from Yamcs BogusSAT-1.xml, Apache-2.0.
+Source: https://github.com/yamcs/yamcs/blob/f1fe2a7577d3effa1200c77cc2742acdd3868636/yamcs-core/src/test/resources/xtce/BogusSAT-1.xml
+The upstream file says it exercises XTCE capabilities and contains deliberate errors. This
+fixture retains only the fixed CCSDSPacket types, parameters and container tested here.
+Copyright 2015 David Overeem (dovereem@cox.net)
+Licensed under the Apache License, Version 2.0.
+-->
+<xtce:SpaceSystem name="BogusSAT" xmlns:xtce="http://www.omg.org/space/xtce">
+  <xtce:TelemetryMetaData>
+    <xtce:ParameterTypeSet>
+      <xtce:IntegerParameterType signed="false" name="CCSDSVersionType">
+        <xtce:UnitSet/>
+        <xtce:IntegerDataEncoding sizeInBits="3"/>
+      </xtce:IntegerParameterType>
+      <xtce:IntegerParameterType signed="false" name="CCSDSTypeType">
+        <xtce:UnitSet/>
+        <xtce:IntegerDataEncoding sizeInBits="1"/>
+      </xtce:IntegerParameterType>
+      <xtce:IntegerParameterType signed="false" name="CCSDSSecHType">
+        <xtce:UnitSet/>
+        <xtce:IntegerDataEncoding sizeInBits="1"/>
+      </xtce:IntegerParameterType>
+      <xtce:IntegerParameterType signed="false" name="CCSDSAPIDType">
+        <xtce:UnitSet/>
+        <xtce:IntegerDataEncoding sizeInBits="11"/>
+      </xtce:IntegerParameterType>
+      <xtce:IntegerParameterType signed="false" name="CCSDSGroupFlagsType">
+        <xtce:UnitSet/>
+        <xtce:IntegerDataEncoding sizeInBits="2"/>
+      </xtce:IntegerParameterType>
+      <xtce:IntegerParameterType signed="false" name="CCSDSSourceSequenceCountType">
+        <xtce:UnitSet/>
+        <xtce:IntegerDataEncoding sizeInBits="14"/>
+      </xtce:IntegerParameterType>
+      <xtce:IntegerParameterType signed="false" name="CCSDSPacketLengthType">
+        <xtce:UnitSet><xtce:Unit description="Size">Octets</xtce:Unit></xtce:UnitSet>
+        <xtce:IntegerDataEncoding sizeInBits="16" bitOrder="mostSignificantBitFirst" encoding="unsigned"/>
+        <xtce:ValidRange minInclusive="13" maxInclusive="65536"/>
+      </xtce:IntegerParameterType>
+    </xtce:ParameterTypeSet>
+    <xtce:ParameterSet>
+      <xtce:Parameter parameterTypeRef="CCSDSVersionType" name="CCSDSVersion"/>
+      <xtce:Parameter parameterTypeRef="CCSDSTypeType" name="CCSDSType"/>
+      <xtce:Parameter parameterTypeRef="CCSDSSecHType" name="CCSDSSecH"/>
+      <xtce:Parameter parameterTypeRef="CCSDSAPIDType" name="CCSDSAPID"/>
+      <xtce:Parameter parameterTypeRef="CCSDSGroupFlagsType" name="CCSDSGroupFlags"/>
+      <xtce:Parameter parameterTypeRef="CCSDSSourceSequenceCountType" name="CCSDSSourceSequenceCount"/>
+      <xtce:Parameter parameterTypeRef="CCSDSPacketLengthType" name="CCSDSPacketLength"/>
+    </xtce:ParameterSet>
+    <xtce:ContainerSet>
+      <xtce:SequenceContainer abstract="true" name="CCSDSPacket">
+        <xtce:EntryList>
+          <xtce:ParameterRefEntry parameterRef="CCSDSVersion"/>
+          <xtce:ParameterRefEntry parameterRef="CCSDSType"/>
+          <xtce:ParameterRefEntry parameterRef="CCSDSSecH"/>
+          <xtce:ParameterRefEntry parameterRef="CCSDSAPID"/>
+          <xtce:ParameterRefEntry parameterRef="CCSDSGroupFlags"/>
+          <xtce:ParameterRefEntry parameterRef="CCSDSSourceSequenceCount"/>
+          <xtce:ParameterRefEntry parameterRef="CCSDSPacketLength"/>
+        </xtce:EntryList>
+      </xtce:SequenceContainer>
+    </xtce:ContainerSet>
+  </xtce:TelemetryMetaData>
+</xtce:SpaceSystem>

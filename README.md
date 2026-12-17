@@ -352,6 +352,9 @@ sudo ip link set up vcan0
   housekeeping struct; byte-aligned integers and floats of either byte order, bit fields
   (most significant bit first) and fixed-length arrays, with `scale`/`offset`. See
   [`docs/product-guide.md`](docs/product-guide.md#telemetry-wire-encoding).
+- Layout import: `cubesat-testbed import-layout` converts fixed Kaitai Struct, documented ICD
+  CSV and XTCE layouts into editable packet TOML, rejecting unsupported fields explicitly. See
+  [`docs/import-layouts.md`](docs/import-layouts.md).
 - Requests and replies: simulated nodes answer libcsp's ping, uptime, memfree and buf_free
   and requests of their own, and a `request` scenario step asks any node, real or simulated,
   and checks the reply. See [`docs/product-guide.md`](docs/product-guide.md#requests-and-replies).

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SpaceSystem xmlns="http://www.omg.org/spec/XTCE/20180204" name="CommonLayout">
+  <TelemetryMetaData>
+    <ParameterTypeSet>
+      <IntegerParameterType name="VoltageType" signed="false">
+        <UnitSet><Unit>mV</Unit></UnitSet>
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="leastSignificantByteFirst"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="TemperatureType" signed="true">
+        <UnitSet><Unit>degC</Unit></UnitSet>
+        <IntegerDataEncoding sizeInBits="8" encoding="twosComplement" byteOrder="leastSignificantByteFirst"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="StateType" signed="false">
+        <IntegerDataEncoding sizeInBits="2" encoding="unsigned"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="ReservedType" signed="false">
+        <IntegerDataEncoding sizeInBits="6" encoding="unsigned"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="CellType" signed="false">
+        <UnitSet><Unit>mV</Unit></UnitSet>
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="leastSignificantByteFirst"/>
+      </IntegerParameterType>
+      <ArrayParameterType name="CellsType" arrayTypeRef="CellType">
+        <DimensionList>
+          <Dimension>
+            <StartingIndex><FixedValue>0</FixedValue></StartingIndex>
+            <EndingIndex><FixedValue>2</FixedValue></EndingIndex>
+          </Dimension>
+        </DimensionList>
+      </ArrayParameterType>
+    </ParameterTypeSet>
+    <ParameterSet>
+      <Parameter name="voltage_mv" parameterTypeRef="VoltageType"/>
+      <Parameter name="temperature_c" parameterTypeRef="TemperatureType"/>
+      <Parameter name="state" parameterTypeRef="StateType"/>
+      <Parameter name="reserved" parameterTypeRef="ReservedType"/>
+      <Parameter name="cell_mv" parameterTypeRef="CellsType"/>
+    </ParameterSet>
+    <ContainerSet>
+      <SequenceContainer name="Housekeeping">
+        <EntryList>
+          <ParameterRefEntry parameterRef="voltage_mv"/>
+          <ParameterRefEntry parameterRef="temperature_c"/>
+          <ParameterRefEntry parameterRef="state"/>
+          <ParameterRefEntry parameterRef="reserved"/>
+          <ParameterRefEntry parameterRef="cell_mv"/>
+        </EntryList>
+      </SequenceContainer>
+    </ContainerSet>
+  </TelemetryMetaData>
+</SpaceSystem>
