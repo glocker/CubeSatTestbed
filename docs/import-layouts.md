@@ -34,7 +34,7 @@ any subset of the remaining columns, but unknown columns are rejected.
 | `endian` | `big`/`be` or `little`/`le`; omitted for bit fields. |
 | `bit_offset` | Zero-based offset from the byte's most significant bit. Required with `bit_length`. |
 | `bit_length` | Width of an MSB-first bit field, 1–64. |
-| `count` | Positive fixed array length; default 1. |
+| `count` | Positive fixed array length. Only an absent or blank value defaults to 1; zero and negative counts are rejected. |
 | `units` | Optional engineering unit. |
 | `scale` | Raw-to-physical multiplier; default 1. |
 | `offset` | Raw-to-physical additive offset; default 0. |
@@ -56,7 +56,9 @@ Select one entry under `types:` with `--type`. The importer supports:
 
 - fixed `seq` fields using `u1/u2/u4/u8`, `s1/s2/s4/s8`, `f4/f8`, with `le`/`be` suffixes or
   inherited `endian`;
-- `b1` through `b64`, using Kaitai's MSB-first bit order;
+- `b1` through `b64`, using Kaitai's MSB-first bit order (default or `bit-endian: be`).
+  `bit-endian: le` is rejected for each affected bit field, including nested fields. Byte order
+  (`endian: le` or `be`) is independent of bit order;
 - `repeat: expr` when `repeat-expr` is a positive integer constant;
 - nested fixed types, recursively flattened with `_` in generated field names; repeated nested
   types are flattened with a numeric index;
@@ -82,8 +84,11 @@ Select one `SequenceContainer` with `--container`. The importer supports:
 - units, integer enumeration labels, and linear polynomial calibration (exponents 0 and 1);
 - fixed `LocationInContainerInBits`, including `referenceLocation="containerStart"`.
 
-Base-container restrictions, dynamic values, aggregate types, strings, binary blobs, indirect
-parameter references, multi-dimensional/dynamic arrays and nonlinear calibrations are rejected.
+`RepeatEntry` (even with a fixed count) and `IncludeCondition` on a `ParameterRefEntry` are
+rejected rather than treating the entry as a single unconditional value. Use a fixed
+`ArrayParameterType` for a contiguous array. Base-container restrictions, dynamic values,
+aggregate types, strings, binary blobs, indirect parameter references, multi-dimensional/dynamic
+arrays and nonlinear calibrations are also rejected.
 
 ## Safety properties
 

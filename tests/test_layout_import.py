@@ -107,6 +107,136 @@ def test_cli_writes_the_generated_section_to_stdout(capsys: pytest.CaptureFixtur
     assert "count = 3" in captured.out
 
 
+@pytest.mark.parametrize(
+    ("source_format", "selection", "source_text", "errors"),
+    [
+        (
+            "ksy",
+            ["--type", "packet"],
+            """\
+meta: {id: example, endian: le, bit-endian: le}
+types:
+  packet:
+    seq:
+      - {id: flags, type: status}
+      - {id: voltage, type: u2}
+  status:
+    seq:
+      - {id: mode, type: b2}
+      - {id: reserved, type: b6}
+""",
+            {"flags_mode": "bit-endian", "flags_reserved": "bit-endian"},
+        ),
+        (
+            "csv",
+            [],
+            """\
+name,byte_offset,type,byte_length,count
+voltage,0,uint,2,
+cell,2,uint,2,0
+temperature,4,int,1,-1
+""",
+            {"cell": "count", "temperature": "count"},
+        ),
+        (
+            "xtce",
+            ["--container", "Packet"],
+            """\
+<SpaceSystem xmlns="http://www.omg.org/spec/XTCE/20180204" name="Example">
+  <TelemetryMetaData>
+    <ParameterTypeSet>
+      <IntegerParameterType name="U8"><IntegerDataEncoding sizeInBits="8"/></IntegerParameterType>
+    </ParameterTypeSet>
+    <ParameterSet>
+      <Parameter name="size" parameterTypeRef="U8"/>
+      <Parameter name="cell" parameterTypeRef="U8"/>
+      <Parameter name="temperature" parameterTypeRef="U8"/>
+      <Parameter name="mode" parameterTypeRef="U8"/>
+    </ParameterSet>
+    <ContainerSet><SequenceContainer name="Packet"><EntryList>
+      <ParameterRefEntry parameterRef="size"/>
+      <ParameterRefEntry parameterRef="cell">
+        <RepeatEntry><Count><DynamicValue>
+          <ParameterInstanceRef parameterRef="size"/>
+        </DynamicValue></Count></RepeatEntry>
+      </ParameterRefEntry>
+      <ParameterRefEntry parameterRef="temperature">
+        <RepeatEntry><Count><FixedValue>2</FixedValue></Count></RepeatEntry>
+      </ParameterRefEntry>
+      <ParameterRefEntry parameterRef="mode">
+        <IncludeCondition><Comparison parameterRef="size" value="1"/></IncludeCondition>
+      </ParameterRefEntry>
+    </EntryList></SequenceContainer></ContainerSet>
+  </TelemetryMetaData>
+</SpaceSystem>
+""",
+            {"cell": "RepeatEntry", "temperature": "RepeatEntry", "mode": "IncludeCondition"},
+        ),
+    ],
+    ids=["kaitai-bit-order", "csv-count", "xtce-repeat"],
+)
+def test_cli_rejects_lossy_layouts_without_writing_toml(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    source_format: str,
+    selection: list[str],
+    source_text: str,
+    errors: dict[str, str],
+) -> None:
+    source = tmp_path / f"layout.{source_format}"
+    source.write_text(source_text, encoding="utf-8")
+    output = tmp_path / "packet.toml"
+    output.write_text("# existing packet\n", encoding="utf-8")
+    args = [
+        "import-layout",
+        source_format,
+        str(source),
+        *selection,
+        "--node",
+        "eps",
+        "--packet",
+        "hk",
+        "--source-port",
+        "10",
+        "--destination-port",
+        "11",
+    ]
+
+    for target in ([], ["--output", str(output)]):
+        assert main([*args, *target]) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert output.read_text(encoding="utf-8") == "# existing packet\n"
+        for field, reason in errors.items():
+            assert any(
+                f"- {field}:" in line and reason in line for line in captured.err.splitlines()
+            )
+
+
+def test_kaitai_bit_order_is_scoped_and_independent_of_byte_order(tmp_path: Path) -> None:
+    source = tmp_path / "mixed.ksy"
+    source.write_text(
+        """\
+meta: {id: mixed, endian: le, bit-endian: le}
+types:
+  packet:
+    seq:
+      - {id: voltage, type: u2}
+      - {id: flags, type: status}
+  status:
+    meta: {bit-endian: be}
+    seq:
+      - {id: mode, type: b2}
+      - {id: reserved, type: b6}
+""",
+        encoding="utf-8",
+    )
+
+    voltage, mode, reserved = import_kaitai(source, type_name="packet").fields
+    assert voltage.endian == "little"
+    assert (mode.offset, mode.bit_offset, reserved.bit_offset) == (2, 0, 2)
+
+
 def test_unsupported_kaitai_fields_are_all_reported(tmp_path: Path) -> None:
     source = tmp_path / "unsupported.ksy"
     source.write_text(

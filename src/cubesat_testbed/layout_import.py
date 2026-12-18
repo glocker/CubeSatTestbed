@@ -205,6 +205,9 @@ def import_icd_csv(path: Path) -> ImportedLayout:
 def _icd_field(row: dict[str, str | None], *, row_number: int) -> LayoutField:
     name = _required(row, "name", row_number)
     data_type = _data_type(_required(row, "type", row_number))
+    count = _optional_int(row.get("count"), "count")
+    if count is not None and count < 1:
+        raise ValueError("count must be a positive integer")
     byte_length = _optional_int(row.get("byte_length"), "byte_length")
     bit_offset = _optional_int(row.get("bit_offset"), "bit_offset")
     bit_length = _optional_int(row.get("bit_length"), "bit_length")
@@ -224,7 +227,7 @@ def _icd_field(row: dict[str, str | None], *, row_number: int) -> LayoutField:
         endian=endian,
         bit_offset=bit_offset,
         bit_length=bit_length,
-        count=_optional_int(row.get("count"), "count") or 1,
+        count=1 if count is None else count,
         units=_optional_text(row.get("units")),
         scale=_optional_float(row.get("scale"), "scale", 1.0),
         offset_value=_optional_float(row.get("offset"), "offset", 0.0),
@@ -258,6 +261,7 @@ def import_kaitai(path: Path, *, type_name: str) -> ImportedLayout:
         type_name,
         types=cast(dict[str, object], types),
         default_endian=default_endian,
+        bit_endian=meta.get("bit-endian", "be") if isinstance(meta, dict) else "be",
         start_bit=0,
         prefix="",
         stack=(),
@@ -274,6 +278,7 @@ def _walk_kaitai_type(
     *,
     types: dict[str, object],
     default_endian: Endian | None,
+    bit_endian: object,
     start_bit: int,
     prefix: str,
     stack: tuple[str, ...],
@@ -300,6 +305,9 @@ def _walk_kaitai_type(
     cursor = start_bit
     fields: list[LayoutField] = []
     local_endian = _kaitai_endian(definition.get("endian"), fallback=default_endian)
+    meta = definition.get("meta")
+    if isinstance(meta, dict):
+        bit_endian = meta.get("bit-endian", bit_endian)
     for index, raw in enumerate(sequence):
         if not isinstance(raw, dict):
             issues.append(ImportIssue(f"{prefix or type_name}[{index}]", "field is not a mapping"))
@@ -362,6 +370,12 @@ def _walk_kaitai_type(
             cursor += size * count * 8
         elif bits:
             bit_length = int(bits.group("bits"))
+            if bit_endian != "be":
+                issues.append(
+                    ImportIssue(path_name, f"unsupported bit-endian {bit_endian!r}; expected 'be'")
+                )
+                cursor += bit_length * count
+                continue
             fields.append(
                 LayoutField(
                     name=path_name,
@@ -383,6 +397,7 @@ def _walk_kaitai_type(
                     raw_type,
                     types=types,
                     default_endian=local_endian,
+                    bit_endian=bit_endian,
                     start_bit=nested_start,
                     prefix=item_name,
                     stack=(*stack, type_name),
@@ -473,6 +488,14 @@ def import_xtce(path: Path, *, container_name: str) -> ImportedLayout:
             issues.append(ImportIssue(label, "parameterRef is required"))
             continue
         parameter_name = reference.rsplit("/", 1)[-1]
+        modifiers = [
+            _local(child.tag)
+            for child in entry
+            if _local(child.tag) in {"RepeatEntry", "IncludeCondition"}
+        ]
+        if modifiers:
+            issues.append(ImportIssue(parameter_name, f"unsupported XTCE {', '.join(modifiers)}"))
+            continue
         type_ref = parameters.get(parameter_name)
         if not type_ref:
             issues.append(ImportIssue(parameter_name, "referenced Parameter was not found"))
