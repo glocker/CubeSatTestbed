@@ -405,6 +405,14 @@ type = "send_command"
 command = "payload_power_off"
 ```
 
+Optional `stale_after = "1500ms"` adds a second trigger to the same actions. It
+must be positive. The first decoded sample of the rule's signal starts a one-shot
+virtual timer; subsequent samples replace it, even when the value is unchanged.
+Expiry resets `for` and can fire without meeting the value threshold or waiting
+for `for`. The same `cooldown` applies to both triggers; suppressed expirations
+are not retried. Choose a deadline longer than the normal sampling interval.
+Before the first sample and with no `stale_after`, there is no timer.
+
 A CLI-supplied rules file uses the same rule schema, keyed directly by node and
 rule name (`[obc.low_battery]`) rather than under `nodes`.
 

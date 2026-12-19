@@ -155,6 +155,49 @@ def test_obc_peer_attach_listens_to_engine_telemetry_events() -> None:
     assert bus.pending_count() == 1
 
 
+def test_stale_after_expires_once_from_the_last_matching_sample() -> None:
+    engine = DiscreteEventEngine()
+    bus = InMemoryBusAdapter()
+    signal = "eps.telemetry.battery_voltage_v"
+    rule = ObcPeerRule(
+        name="protect",
+        condition=ObcPeerThresholdCondition(signal, "<", 6.5),
+        actions=(ObcPeerCommandAction("shed"),),
+        stale_after=15,
+        cooldown=20,
+    )
+    obc = ObcPeerModule(
+        ObcPeerConfig(rules=(rule,), commands={"shed": ObcPeerNamedCommand(1, 3, 10, 10)}),
+        transport=bus,
+    )
+    obc.attach(engine)
+    engine.run_until(100)
+    assert bus.pending_count() == 0
+    engine.schedule_telemetry(signal, 8.0)
+    engine.schedule_telemetry(signal, 8.0, delay=10)
+    engine.schedule_telemetry("payload.telemetry.power_status", "online", delay=20)
+    engine.run_until(124)
+    assert bus.pending_count() == 0
+    engine.run_until(125)
+    assert bus.pending_count() == 1
+    assert obc.last_results[0].triggered_at == 125
+    assert obc.last_results[0].value is None
+    engine.schedule_telemetry(signal, 5.0, delay=1)
+    engine.run_until(200)
+    assert bus.pending_count() == 1  # both threshold and expiry inside the cooldown
+    engine.schedule_telemetry(signal, 8.0)
+    engine.run_until(201)
+    obc.reset_rule_timing()
+    engine.run_until_idle()
+    assert bus.pending_count() == 1
+    engine.schedule_telemetry(signal, 8.0)
+    engine.run_next()
+    obc.detach()
+    obc.attach(engine)
+    engine.run_until_idle()
+    assert bus.pending_count() == 1
+
+
 def test_obc_peer_fault_actions_call_passive_fault_engine() -> None:
     faults = FaultInjectionEngine()
     obc = ObcPeerModule(

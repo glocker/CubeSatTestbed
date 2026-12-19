@@ -100,6 +100,22 @@ Working on the testbed itself instead of with it? See
 [`CONTRIBUTING.md`](CONTRIBUTING.md) — the development flow is `uv sync --extra
 dev` from a clone, and `uv run cubesat-testbed ...` for every command below.
 
+## Reproduce an investigation (unreleased)
+
+One lost CAN fragment leaves the OBC reading 8 V when the simulated EPS is sending
+5 V. Reproduce the intact, failing and fixed runs from the current checkout:
+
+```sh
+uv run cubesat-testbed case list
+uv run cubesat-testbed case show stale-eps-housekeeping
+uv run cubesat-testbed case run stale-eps-housekeeping --html-dir reports
+```
+
+`reports/failure.html` shows the missed shutdown deadline. `reports/fixed.html`
+shows the same loss with a freshness policy. The complete case returns 0 only
+when the expected PASS / FAIL / PASS is reproduced. This is a synthetic case,
+not a mission incident. [Copy it and adapt it for CI](docs/case-studies.md).
+
 ## Walkthrough: your first scenario
 
 Same run as Quickstart above, but step by step — what each config field means and

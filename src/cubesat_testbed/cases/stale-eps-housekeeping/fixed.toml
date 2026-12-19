@@ -1,0 +1,10 @@
+[obc.protect]
+signal = "eps.telemetry.battery_voltage_v"
+op = "<"
+threshold = 6.5
+cooldown = "2s"
+stale_after = "1500ms"
+
+[[obc.protect.actions]]
+type = "send_command"
+command = "payload_power_off"

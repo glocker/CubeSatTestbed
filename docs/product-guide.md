@@ -125,6 +125,12 @@ type = "send_command"
 command = "payload_power_off"
 ```
 
+Optional `stale_after = "1500ms"` runs the same actions when a previously observed
+signal stops arriving. The timer uses virtual time, rearms on each decoded sample,
+and shares the threshold's cooldown. The [packaged synthetic EPS investigation](case-studies.md)
+shows the difference between reacting to voltage and reacting to missing updates.
+See the [rule reference](../configs/schema/module_schema.md#obc-peer-rules) for semantics.
+
 An OBC node's rules can be overridden wholesale from a standalone rules file
 (`cubesat-testbed run ... --rules PATH`, or `build_obc_rules_from_file` /
 `obc_rules=` for library callers), for example to run the same satellite

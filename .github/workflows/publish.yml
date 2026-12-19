@@ -62,6 +62,9 @@ jobs:
       - name: Build sdist and wheel
         run: uv build
 
+      - name: Verify packaged investigations from the release wheel
+        run: uv run --isolated --no-project --with dist/*.whl python -I tests/check_case_wheel.py
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:

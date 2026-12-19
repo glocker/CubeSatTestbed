@@ -1,0 +1,11 @@
+name: EPS undervoltage with intact housekeeping
+steps:
+  - {action: inject_fault, type: state_override, target: eps.model.battery_voltage_v, value: 8.0, duration: 2s}
+  - {action: inject_fault, type: named_fault, target: eps.bus_undervoltage}
+  - {action: wait, virtual_time: 1s}
+  - {action: assert, name: healthy, signal: eps.telemetry.battery_voltage_v, op: '==', value: 8.0}
+  - {action: assert, name: powered, signal: payload.telemetry.power_status, op: '==', value: online}
+  - {action: wait, virtual_time: 1s}
+  - {action: assert, name: observed_voltage, signal: eps.telemetry.battery_voltage_v, op: '==', value: 5.0}
+  - {action: wait, virtual_time: 1s}
+  - {action: assert, name: shutdown_deadline, signal: payload.telemetry.power_status, op: '==', value: offline}

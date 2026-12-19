@@ -1,0 +1,76 @@
+[transport]
+type = "in-memory"
+
+[bus_faults]
+seed = 23
+
+[nodes.obc]
+mode = "simulated"
+module_type = "obc_peer"
+address = 1
+
+[nodes.eps]
+mode = "simulated"
+module_type = "generic_eps"
+address = 2
+
+[nodes.eps.params]
+undervoltage_fault_voltage_v = 5.0
+
+[nodes.payload]
+mode = "simulated"
+module_type = "simple_payload"
+address = 3
+
+[nodes.obc.commands.payload_power_off]
+target = "payload"
+destination_port = 10
+source_port = 10
+payload_hex = "00"
+
+[nodes.obc.rules.protect]
+signal = "eps.telemetry.battery_voltage_v"
+op = "<"
+threshold = 6.5
+cooldown = "2s"
+
+[[nodes.obc.rules.protect.actions]]
+type = "send_command"
+command = "payload_power_off"
+
+[nodes.payload.telemetry.power_status]
+to = "obc"
+source_port = 21
+destination_port = 21
+offset = 0
+length = 1
+type = "uint"
+enum = { "0" = "offline", "1" = "online" }
+
+# Generated from housekeeping.csv with import-layout.
+[nodes.eps.packets.housekeeping]
+source_port = 20
+destination_port = 20
+to = "obc"
+
+[nodes.eps.packets.housekeeping.fields.battery_voltage_v]
+offset = 0
+length = 4
+endian = "big"
+type = "float"
+units = "V"
+
+[nodes.eps.packets.housekeeping.fields.load_power_w]
+offset = 4
+length = 4
+endian = "big"
+type = "float"
+units = "W"
+
+[nodes.eps.packets.housekeeping.fields.cell_voltages_v]
+offset = 8
+length = 4
+endian = "big"
+type = "float"
+count = 2
+units = "V"
