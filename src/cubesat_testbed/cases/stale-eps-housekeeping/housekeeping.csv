@@ -1,0 +1,4 @@
+name,byte_offset,type,byte_length,endian,count,units
+battery_voltage_v,0,float,4,big,,V
+load_power_w,4,float,4,big,,W
+cell_voltages_v,8,float,4,big,2,V

@@ -611,6 +611,7 @@ class ObcRule(BaseModel):
     threshold: float
     for_duration: VirtualDuration = Field(default=0, alias="for")
     cooldown: VirtualDuration = 0
+    stale_after: VirtualDuration | None = Field(default=None, gt=0)
     actions: tuple[ObcRuleAction, ...] = Field(min_length=1)
 
     @field_validator("signal")

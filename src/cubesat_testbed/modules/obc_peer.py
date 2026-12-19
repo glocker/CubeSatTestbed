@@ -168,6 +168,7 @@ class ObcPeerRule:
     actions: tuple[ObcPeerRuleAction, ...]
     for_duration: VirtualTime = 0
     cooldown: VirtualTime = 0
+    stale_after: VirtualTime | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "name", _validate_identifier("rule name", self.name))
@@ -192,6 +193,10 @@ class ObcPeerRule:
             "cooldown",
             _coerce_non_negative_int_value("rule cooldown", self.cooldown),
         )
+        if self.stale_after is not None and not _coerce_non_negative_int_value(
+            "rule stale_after", self.stale_after
+        ):
+            raise ModuleError("rule stale_after must be positive")
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,6 +319,7 @@ class ObcPeerRuleResult:
 class _RuleRuntimeState:
     condition_since: VirtualTime | None = None
     last_triggered_at: VirtualTime | None = None
+    expiry: SimulationEvent | None = None
 
 
 class ObcPeerModule(SimulatedModule):
@@ -415,6 +421,8 @@ class ObcPeerModule(SimulatedModule):
         if self._engine is None:
             return
         self._engine.remove_handler(EventKind.TELEMETRY, self._event_handler)
+        for runtime in self._runtime_by_rule.values():
+            runtime.expiry = None
         self._engine = None
 
     def handle_event(self, event: SimulationEvent, engine: DiscreteEventEngine) -> None:
@@ -447,6 +455,8 @@ class ObcPeerModule(SimulatedModule):
             if rule.condition.signal != validated_signal:
                 continue
             runtime = self._runtime_by_rule[rule.name]
+            if rule.stale_after is not None:
+                self._arm_expiry(rule, runtime, current_time)
             if not rule.condition.matches(signal=validated_signal, value=value):
                 runtime.condition_since = None
                 continue
@@ -465,13 +475,37 @@ class ObcPeerModule(SimulatedModule):
         self._last_results = tuple(results)
         return self._last_results
 
+    def _arm_expiry(self, rule: ObcPeerRule, runtime: _RuleRuntimeState, now: VirtualTime) -> None:
+        """A missing sample cannot trigger a threshold check, so schedule one deadline."""
+        engine = self._engine
+        if engine is None or engine.now != now:
+            raise ModuleError("stale_after requires observations at the attached engine's time")
+        assert rule.stale_after is not None
+
+        def expire(event: SimulationEvent, clock: DiscreteEventEngine) -> None:
+            # A newer sample, reset or detach invalidates this specific timer.
+            if runtime.expiry is not event:
+                return
+            runtime.expiry = None
+            runtime.condition_since = None
+            if not _is_in_cooldown(rule, runtime, now=clock.now):
+                runtime.last_triggered_at = clock.now
+                self._last_results = (
+                    self._execute_rule(
+                        rule, signal=rule.condition.signal, value=None, now=clock.now
+                    ),
+                )
+
+        runtime.expiry = engine.schedule_timer(rule.stale_after, handler=expire)
+
     def reset_rule_timing(self, rule_name: str | None = None) -> None:
-        """Clear temporal ``for``/``cooldown`` bookkeeping for one or all rules."""
+        """Clear temporal bookkeeping and cancel pending expirations."""
 
         if rule_name is None:
             for runtime in self._runtime_by_rule.values():
                 runtime.condition_since = None
                 runtime.last_triggered_at = None
+                runtime.expiry = None
             return
 
         validated_name = _validate_identifier("rule name", rule_name)
@@ -481,6 +515,7 @@ class ObcPeerModule(SimulatedModule):
             raise ModuleError(f"unknown OBC Peer rule {validated_name!r}") from exc
         runtime.condition_since = None
         runtime.last_triggered_at = None
+        runtime.expiry = None
 
     def _execute_rule(
         self,
@@ -595,6 +630,7 @@ def obc_peer_rule_from_config(name: str, rule: ObcRule) -> ObcPeerRule:
         actions=tuple(_rule_action_from_config(action) for action in rule.actions),
         for_duration=rule.for_duration,
         cooldown=rule.cooldown,
+        stale_after=rule.stale_after,
     )
 
 

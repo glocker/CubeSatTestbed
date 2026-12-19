@@ -2,6 +2,16 @@
 
 v1 tests are deterministic and should run without SocketCAN by default.
 
+To verify packaged case resources from a wheel in a clean environment, as CI does:
+
+```sh
+uv build --wheel --out-dir build/case-wheel
+uv run --isolated --no-project --with build/case-wheel/*.whl python -I tests/check_case_wheel.py
+```
+
+Use an empty output directory so the glob selects exactly one build. The smoke test
+runs the installed CLI from a temporary directory, without a checkout on its import path.
+
 Coverage:
 
 - CSP v2 codecs against repository-owned golden vectors, all captured from official

@@ -13,6 +13,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   telemetry layouts. It generates ordinary packet TOML and reports unsupported source fields
   individually instead of dropping them.
 
+- Added versioned packaged investigations with `case list`, `case show` (including
+  `--copy-to`) and `case run`. The synthetic EPS case reproduces a missed shutdown
+  deadline and a fix using the new opt-in `stale_after` OBC rule timer.
+
 ## [1.2.0] - 2026-12-15
 
 Detailed, topic-oriented notes are collected in the

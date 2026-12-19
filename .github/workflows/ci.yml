@@ -36,6 +36,11 @@ jobs:
       - name: Pytest
         run: uv run pytest
 
+      - name: Verify packaged investigations outside the checkout
+        run: |
+          uv build --wheel --out-dir build/case-wheel
+          uv run --isolated --no-project --with build/case-wheel/*.whl python -I tests/check_case_wheel.py
+
       - name: Generate sample HTML reports
         run: docs/sample-reports/generate.sh
 

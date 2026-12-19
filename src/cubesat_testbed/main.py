@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import cast
 
+from cubesat_testbed.cases import CASE_NAMES, VARIANTS, CaseStudy, ExpectedSummary, get_case
 from cubesat_testbed.clock import Clock, RealTimeClock
 from cubesat_testbed.config import (
     KissTransportConfig,
@@ -19,6 +20,7 @@ from cubesat_testbed.config import (
     SocketCanTransportConfig,
     TestbedConfig,
     ZmqTransportConfig,
+    load_scenario,
     load_testbed_config,
 )
 from cubesat_testbed.examples import (
@@ -37,6 +39,7 @@ from cubesat_testbed.scenario import (
     format_dropped_packet,
     format_junit_error_xml,
     format_junit_xml,
+    run_scenario,
     run_scenario_files,
 )
 from cubesat_testbed.scenario.assertions import AssertionResult
@@ -157,6 +160,32 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     run_parser.set_defaults(handler=_run_command)
 
+    case_parser = subcommands.add_parser(
+        "case", help="inspect and reproduce packaged investigations"
+    )
+    case_parser.set_defaults(handler=_case_command)
+    cases = case_parser.add_subparsers(dest="case_command", required=True)
+    cases.add_parser("list", help="list packaged cases")
+    show = cases.add_parser("show", help="explain a case, its architecture and its sources")
+    show.add_argument("name")
+    show.add_argument(
+        "--copy-to", type=Path, metavar="DIR", help="copy inputs into a new directory"
+    )
+    case_run = cases.add_parser(
+        "run",
+        help="reproduce all expected outcomes, or run a single variant",
+        description="All variants: exit 0 if the expected PASS/FAIL/PASS is reproduced. "
+        "One variant: use normal run exit codes (including 1 for the deliberate failure).",
+    )
+    case_run.add_argument("name")
+    case_run.add_argument("--variant", choices=VARIANTS, help="run only this variant")
+    case_run.add_argument(
+        "--html-dir", type=Path, metavar="DIR", help="write one HTML report per run"
+    )
+    case_run.add_argument("--trace", action="store_true", help="trace frames to stderr")
+    case_run.add_argument("--json", action="store_true", help="emit one JSON document")
+    case_run.add_argument("--quiet", action="store_true", help="suppress text output")
+
     init_parser = subcommands.add_parser(
         "init",
         help="copy a runnable example setup and scenario into a directory",
@@ -247,6 +276,82 @@ def _import_layout_command(args: argparse.Namespace) -> int:
         )
         return _EXIT_EXECUTION_ERROR
     return _EXIT_SUCCESS
+
+
+def _case_command(args: argparse.Namespace) -> int:
+    try:
+        if args.case_command == "list":
+            for name in CASE_NAMES:
+                print(f"{name}  {get_case(name).manifest.summary}")
+            return _EXIT_SUCCESS
+        case = get_case(args.name)
+        if args.case_command == "show":
+            if args.copy_to is not None:
+                case.copy_to(args.copy_to)
+            print(case.describe())
+            return _EXIT_SUCCESS
+        return _run_case(case, args)
+    except (OSError, ValueError, RuntimeError) as exc:
+        _print_error(
+            str(exc),
+            json_output=getattr(args, "json", False),
+            exit_code=_EXIT_EXECUTION_ERROR,
+            kind="execution_error",
+        )
+        return _EXIT_EXECUTION_ERROR
+
+
+def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
+    names = (args.variant,) if args.variant else VARIANTS
+    verbose = not (args.json or args.quiet)
+    if args.html_dir is not None:
+        args.html_dir.mkdir(parents=True, exist_ok=True)
+    runs = {}
+    reproduced = True
+    exit_code = _EXIT_SUCCESS
+    for name in names:
+        variant = case.manifest.variants[name]
+        if verbose:
+            print(f"CASE {case.name} / {name}")
+        if args.trace:
+            print(f"CASE {case.name} / {name}", file=sys.stderr)
+        recorder = RunRecorder() if args.html_dir is not None else None
+        rules = build_obc_rules_from_file(case.directory / variant.rules) if variant.rules else None
+        result = run_scenario(
+            load_scenario(case.directory / variant.scenario, setup=case.setup),
+            case.setup,
+            output=None if verbose else io.StringIO(),
+            obc_rules=rules,
+            trace=sys.stderr if args.trace else None,
+            recorder=recorder,
+        )
+        if recorder is not None:
+            write_report(args.html_dir / variant.report, recorder, result)
+        actual = ExpectedSummary.from_result(result)
+        matches = actual == variant.expected
+        reproduced = reproduced and matches
+        run_code = _exit_code_for_result(result)
+        if args.variant:
+            exit_code = run_code
+        elif not matches:
+            exit_code = _EXIT_ASSERTION_FAILURE
+        if args.json:
+            runs[name] = {
+                **_result_payload(result, exit_code=run_code),
+                "expected": variant.expected.model_dump(),
+                "matches_expected": matches,
+            }
+        elif verbose:
+            _print_run_summary(result)
+            if not matches:
+                print(f"MISMATCH expected {variant.expected}; got {actual}")
+    if args.json:
+        _print_json(
+            {"case": case.name, "reproduced": reproduced, "exit_code": exit_code, "runs": runs}
+        )
+    elif verbose:
+        print(f"CASE {case.name}: {'REPRODUCED' if reproduced else 'MISMATCH'}")
+    return exit_code
 
 
 def _run_command(args: argparse.Namespace) -> int:
@@ -340,11 +445,7 @@ def _run_command(args: argparse.Namespace) -> int:
     if args.json:
         _print_json(_result_payload(result, exit_code=exit_code))
     elif not args.quiet:
-        for dropped in result.dropped_packets:
-            print(format_dropped_packet(dropped))
-        for fault in result.bus_faults:
-            print(format_bus_fault(fault))
-        _print_summary(result)
+        _print_run_summary(result)
     return exit_code
 
 
@@ -515,7 +616,11 @@ def _exit_code_for_result(result: ScenarioRunResult) -> int:
     return _EXIT_ASSERTION_FAILURE
 
 
-def _print_summary(result: ScenarioRunResult) -> None:
+def _print_run_summary(result: ScenarioRunResult) -> None:
+    for dropped in result.dropped_packets:
+        print(format_dropped_packet(dropped))
+    for fault in result.bus_faults:
+        print(format_bus_fault(fault))
     total = len(result.assertions)
     passed = sum(1 for assertion in result.assertions if assertion.passed)
     failed = total - passed
