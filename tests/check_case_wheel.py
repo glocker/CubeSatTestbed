@@ -29,14 +29,26 @@ def check_wheel(directory: Path) -> None:
     for name in names:
         assert cli("show", name, "--copy-to", name).strip()
         reports = directory / name / "reports"
-        result = json.loads(cli("run", name, "--json", "--html-dir", str(reports)))
+        args = ("run", name, "--json", "--html-dir", str(reports))
+        first = cli(*args)
+        html = {path.name: path.read_bytes() for path in reports.glob("*.html")}
+        assert cli(*args) == first
+        assert html == {path.name: path.read_bytes() for path in reports.glob("*.html")}
+        result = json.loads(first)
         assert result["reproduced"], result
         assert {key: run["exit_code"] for key, run in result["runs"].items()} == {
             "baseline": 0,
             "failure": 1,
             "fixed": 0,
         }
-        assert len(list(reports.glob("*.html"))) == 3
+        assert len(html) == 3
+        if name == "stale-eps-housekeeping":
+            failure = result["runs"]["failure"]["evidence"]
+            fixed = result["runs"]["fixed"]["evidence"]
+            assert failure["lost_fragment"] == fixed["lost_fragment"]
+            assert failure["lost_fragment"]["facts"]["baseline_rx_frame"]
+            assert failure["power_off"]["time"] == 3_000_000
+            assert fixed["power_off"]["time"] == 2_500_000
         print(f"{name}: wheel reproduced baseline, failure and fixed")
 
 

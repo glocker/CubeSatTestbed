@@ -235,6 +235,25 @@ def _frame_link(frame_id: int | None) -> str:
     return f'<a href="#f{frame_id}">frame #{frame_id}</a>'
 
 
+def _case_evidence(recorder: RunRecorder) -> str:
+    if not recorder.evidence:
+        return ""
+    items = "".join(
+        f"<li>{_esc(point.describe())} → {_frame_link(point.frame_id)}</li>"
+        for point in recorder.evidence.values()
+    )
+    related = " · ".join(
+        f'<a href="{_esc(path)}">{_esc(name)} report</a>'
+        for name, path in recorder.related_reports.items()
+    )
+    return (
+        '<section id="case-evidence"><h2>Case evidence</h2>'
+        f'<ol>{items}</ol><a href="#assertions">Check the assertions</a>'
+        + (f" · {related}" if related else "")
+        + "</section>"
+    )
+
+
 def _assertions_section(recorder: RunRecorder) -> str:
     if not recorder.assertions:
         return (
@@ -249,7 +268,14 @@ def _assertions_section(recorder: RunRecorder) -> str:
             f"({_esc(a.result.signal)}) → {_frame_link(a.evidence_frame)}</li>"
             for a in failed
         )
-        lines.append(f'<div class="failures"><p>Failed assertions:</p><ul>{items}</ul></div>')
+        context = ""
+        if recorder.evidence:
+            context = '<a href="#case-evidence">Follow the case evidence</a>'
+            if lost := recorder.evidence.get("lost_fragment"):
+                context += f" · Dropped fragment: {_frame_link(lost.frame_id)}"
+        lines.append(
+            f'<div class="failures"><p>Failed assertions:</p><ul>{items}</ul>{context}</div>'
+        )
     rows: list[str] = []
     for number, a in enumerate(recorder.assertions, start=1):
         result = a.result
@@ -627,6 +653,7 @@ def render_report(
             description,
             f'<div class="summary">{"".join(summary)}</div>',
             error_box,
+            _case_evidence(recorder),
             _assertions_section(recorder),
             _setup_section(recorder),
             _signals_section(recorder, start=start, end=end),

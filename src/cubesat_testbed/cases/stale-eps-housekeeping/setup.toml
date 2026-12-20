@@ -16,6 +16,8 @@ address = 2
 
 [nodes.eps.params]
 undervoltage_fault_voltage_v = 5.0
+empty_voltage_v = 6.0
+temperature_c = 22
 
 [nodes.payload]
 mode = "simulated"
@@ -60,12 +62,12 @@ endian = "big"
 type = "float"
 units = "V"
 
-[nodes.eps.packets.housekeeping.fields.load_power_w]
+[nodes.eps.packets.housekeeping.fields.load_current_a]
 offset = 4
 length = 4
 endian = "big"
 type = "float"
-units = "W"
+units = "A"
 
 [nodes.eps.packets.housekeeping.fields.cell_voltages_v]
 offset = 8
@@ -74,3 +76,29 @@ endian = "big"
 type = "float"
 count = 2
 units = "V"
+
+[nodes.eps.packets.housekeeping.fields.temperature_c]
+offset = 16
+length = 2
+endian = "big"
+type = "int"
+units = "degC"
+
+[nodes.eps.packets.housekeeping.fields.power_mode]
+offset = 18
+bit_offset = 0
+bit_length = 2
+type = "uint"
+enum = { "0" = "nominal", "1" = "low_power", "2" = "safe", "3" = "off" }
+
+[nodes.eps.packets.housekeeping.fields.undervoltage]
+offset = 18
+bit_offset = 2
+bit_length = 1
+type = "uint"
+
+[nodes.eps.packets.housekeeping.fields.cell_dead]
+offset = 18
+bit_offset = 3
+bit_length = 1
+type = "uint"

@@ -5,15 +5,15 @@ sources = ["housekeeping.csv"]
 [variants.baseline]
 scenario = "baseline.yaml"
 report = "baseline.html"
-expected = { assertions = 4, failed = [], drops = [], bus_faults = 0 }
+expected = { assertions = 7, failed = [], drops = [], bus_faults = 0 }
 
 [variants.failure]
 scenario = "lost-fragment.yaml"
 report = "failure.html"
-expected = { assertions = 4, failed = ["shutdown_deadline"], drops = ["frame_lost"], bus_faults = 1 }
+expected = { assertions = 7, failed = ["shutdown_deadline"], drops = ["frame_lost"], bus_faults = 1 }
 
 [variants.fixed]
 scenario = "lost-fragment.yaml"
 rules = "fixed.toml"
 report = "fixed.html"
-expected = { assertions = 4, failed = [], drops = ["frame_lost"], bus_faults = 1 }
+expected = { assertions = 7, failed = [], drops = ["frame_lost"], bus_faults = 1 }

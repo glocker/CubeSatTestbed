@@ -16,6 +16,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Added versioned packaged investigations with `case list`, `case show` (including
   `--copy-to`) and `case run`. The synthetic EPS case reproduces a missed shutdown
   deadline and a fix using the new opt-in `stale_after` OBC rule timer.
+- Expanded EPS housekeeping to include load current, temperature, mode, cell
+  voltages and fault bits. Text, JSON and linked case reports identify the lost
+  fragment, last complete voltage sample, power-off command and deadline status.
 
 ## [1.2.0] - 2026-12-15
 

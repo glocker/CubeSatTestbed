@@ -1,4 +1,5 @@
 name: EPS undervoltage with one lost housekeeping fragment
+description: Synthetic model. After the 5 V step at 2 s, the payload must report offline at 3 s.
 steps:
   - {action: inject_fault, type: state_override, target: eps.model.battery_voltage_v, value: 8.0, duration: 2s}
   - {action: inject_fault, type: named_fault, target: eps.bus_undervoltage}
@@ -8,5 +9,9 @@ steps:
   - {action: inject_bus_fault, name: lose_fragment, type: drop, source: 2, destination: 1, port: 20, nth: 2}
   - {action: wait, virtual_time: 1s}
   - {action: assert, name: observed_voltage, signal: eps.telemetry.battery_voltage_v, op: '==', value: 8.0}
-  - {action: wait, virtual_time: 1s}
+  - {action: assert, name: observed_undervoltage, signal: eps.telemetry.undervoltage, op: '==', value: 0}
+  - {action: wait, virtual_time: 500ms}
+  - {action: assert, name: decision_voltage, signal: eps.telemetry.battery_voltage_v, op: '==', value: 8.0}
+  - {action: wait, virtual_time: 500ms}
   - {action: assert, name: shutdown_deadline, signal: payload.telemetry.power_status, op: '==', value: offline}
+  - {action: assert, name: next_complete_packet, signal: eps.telemetry.battery_voltage_v, op: '==', value: 5.0}

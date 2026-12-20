@@ -41,6 +41,19 @@ jobs:
           uv build --wheel --out-dir build/case-wheel
           uv run --isolated --no-project --with build/case-wheel/*.whl python -I tests/check_case_wheel.py
 
+      - name: Reproduce the synthetic EPS investigation
+        run: |
+          mkdir -p build/stale-eps-housekeeping
+          uv run cubesat-testbed case run stale-eps-housekeeping --json --html-dir build/stale-eps-housekeeping > build/stale-eps-housekeeping/results.json
+
+      - name: Upload linked EPS reports and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stale-eps-housekeeping
+          path: build/stale-eps-housekeeping/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Generate sample HTML reports
         run: docs/sample-reports/generate.sh
 

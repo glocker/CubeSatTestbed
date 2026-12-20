@@ -87,6 +87,7 @@ class GenericEpsConfig:
     battery_cell_dead_capacity_factor: float = 0.5
     battery_cell_dead_voltage_drop_v: float = 1.2
     undervoltage_fault_voltage_v: float = 5.0
+    temperature_c: int = 20
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "name", _validate_identifier("module name", self.name))
@@ -195,6 +196,8 @@ class GenericEpsConfig:
                 "undervoltage_fault_voltage_v", self.undervoltage_fault_voltage_v
             ),
         )
+        if not isinstance(self.temperature_c, int) or isinstance(self.temperature_c, bool):
+            raise ModuleError("temperature_c must be an integer number of degrees Celsius")
         self._validate_threshold_order()
         self._validate_voltage_order()
 
@@ -417,9 +420,15 @@ class GenericEpsModule(SimulatedModule):
         """Return current decoded EPS telemetry values after signal overrides."""
 
         self._refresh_derived_state()
+        voltage = self.battery_voltage_v
         values: dict[str, object] = {
             "battery_percent": self.battery_percent,
-            "battery_voltage_v": self.battery_voltage_v,
+            "battery_voltage_v": voltage,
+            # Ideal load current, not net battery current. No supply means no current.
+            "load_current_a": self.load_power_w / voltage if voltage else 0.0,
+            "temperature_c": self.config.temperature_c,
+            "undervoltage": int(voltage < self.config.empty_voltage_v),
+            "cell_dead": int(self.is_fault_active(EPS_BATTERY_CELL_DEAD_FAULT)),
             "cell_voltages_v": self.cell_voltages_v,
             "load_power_w": self.load_power_w,
             "solar_input_w": self.solar_input_w,

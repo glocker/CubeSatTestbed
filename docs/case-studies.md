@@ -9,13 +9,38 @@ cubesat-testbed case show stale-eps-housekeeping
 cubesat-testbed case run stale-eps-housekeeping --html-dir reports
 ```
 
-Open `reports/failure.html`. At 2 s the EPS sends a 5 V sample. One lost fragment
+Open `reports/failure.html` and follow **Case evidence**. The other reports are linked
+by relative filename, so keep the three files together. At 2 s the EPS sends a 5 V sample. One lost fragment
 makes the OBC discard the packet, so `observed_voltage` still reads 8 V. At the 3 s
 `shutdown_deadline` the payload reports `online`. In `fixed.html` the exact same
 packet is lost, but a 1.5 s maximum age triggers a power-off command at 2.5 s.
 `baseline.html` shows the intact packet and the normal command at 2 s.
 See the [case narrative and architecture](../src/cubesat_testbed/cases/stale-eps-housekeeping/README.md)
 and [sources and assumptions](../src/cubesat_testbed/cases/stale-eps-housekeeping/SOURCES.md).
+
+## Read the evidence
+
+The 19-byte housekeeping packet takes three CFP2 frames. From the failed assertion,
+follow **Dropped fragment** to the attempted TX (`fc=1`). In the full case the
+first difference in the received frames is a missing middle fragment: the baseline
+receives counters 0, 1, 2; both loss runs receive 0, 2. The receiver reports
+`frame_lost`. The first fragment alone is not a valid sample. At 2.5 s the complete
+sample from 1 s is now 1.5 s old. The fixed rule acts on that age. In the failure
+run the first power-off command follows the 3 s `online` observation, even though
+both have the same timestamp.
+
+For automation, use `case run stale-eps-housekeeping --json`. Each variant has an
+`evidence` object with `eps_tx`, `obc_sample`, `power_off`, `shutdown_deadline` and,
+when present, `lost_fragment`. Each point carries `time` in virtual microseconds,
+`frame_id` (the local HTML anchor `#f<number>`), `detail` and structured `facts`.
+The full case checks the RX prefix by time, CAN ID and bytes, then verifies that
+skipping the dropped frame restores the next match. `baseline_rx_frame` refers to
+`baseline.html`, `next_rx_frame` to the local report. This is specific to one
+known loss, not automatic root-cause analysis. A single-variant run has no baseline
+comparison or sibling links.
+
+CI builds the `stale-eps-housekeeping` artifact with all three reports and
+`results.json`. It expires after 14 days and requires a GitHub sign-in.
 
 ## Exit codes and evidence
 
