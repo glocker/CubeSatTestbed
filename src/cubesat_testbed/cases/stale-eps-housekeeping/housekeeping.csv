@@ -1,4 +1,8 @@
-name,byte_offset,type,byte_length,endian,count,units
-battery_voltage_v,0,float,4,big,,V
-load_power_w,4,float,4,big,,W
-cell_voltages_v,8,float,4,big,2,V
+name,byte_offset,type,byte_length,endian,count,units,bit_offset,bit_length,enum
+battery_voltage_v,0,float,4,big,,V,,,
+load_current_a,4,float,4,big,,A,,,
+cell_voltages_v,8,float,4,big,2,V,,,
+temperature_c,16,int,2,big,,degC,,,
+power_mode,18,uint,,,,,0,2,0:nominal|1:low_power|2:safe|3:off
+undervoltage,18,uint,,,,,2,1,
+cell_dead,18,uint,,,,,3,1,

@@ -9,10 +9,12 @@ import json
 import sys
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import asdict
 from pathlib import Path
 from typing import cast
 
 from cubesat_testbed.cases import CASE_NAMES, VARIANTS, CaseStudy, ExpectedSummary, get_case
+from cubesat_testbed.cases.evidence import record_case_evidence
 from cubesat_testbed.clock import Clock, RealTimeClock
 from cubesat_testbed.config import (
     KissTransportConfig,
@@ -307,6 +309,7 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
     if args.html_dir is not None:
         args.html_dir.mkdir(parents=True, exist_ok=True)
     runs = {}
+    baseline: RunRecorder | None = None
     reproduced = True
     exit_code = _EXIT_SUCCESS
     for name in names:
@@ -315,7 +318,7 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
             print(f"CASE {case.name} / {name}")
         if args.trace:
             print(f"CASE {case.name} / {name}", file=sys.stderr)
-        recorder = RunRecorder() if args.html_dir is not None else None
+        recorder = RunRecorder()
         rules = build_obc_rules_from_file(case.directory / variant.rules) if variant.rules else None
         result = run_scenario(
             load_scenario(case.directory / variant.scenario, setup=case.setup),
@@ -325,7 +328,13 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
             trace=sys.stderr if args.trace else None,
             recorder=recorder,
         )
-        if recorder is not None:
+        record_case_evidence(case.name, recorder, result, baseline, rules)
+        if name == "baseline":
+            baseline = recorder
+        if args.html_dir is not None:
+            recorder.related_reports = {
+                other: case.manifest.variants[other].report for other in names if other != name
+            }
             write_report(args.html_dir / variant.report, recorder, result)
         actual = ExpectedSummary.from_result(result)
         matches = actual == variant.expected
@@ -338,10 +347,13 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
         if args.json:
             runs[name] = {
                 **_result_payload(result, exit_code=run_code),
+                "evidence": {key: asdict(point) for key, point in recorder.evidence.items()},
                 "expected": variant.expected.model_dump(),
                 "matches_expected": matches,
             }
         elif verbose:
+            for point in recorder.evidence.values():
+                print(f"EVIDENCE frame #{point.frame_id} {point.describe()}")
             _print_run_summary(result)
             if not matches:
                 print(f"MISMATCH expected {variant.expected}; got {actual}")

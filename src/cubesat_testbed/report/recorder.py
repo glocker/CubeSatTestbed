@@ -75,6 +75,20 @@ class RecordedAssertion:
     evidence_frame: int | None
 
 
+@dataclass(frozen=True, slots=True)
+class EvidencePoint:
+    """A case-specific observation linked to the frame that supports it."""
+
+    label: str
+    frame_id: int
+    time: int
+    detail: str
+    facts: dict[str, object]
+
+    def describe(self) -> str:
+        return f"{self.label} at {format_virtual_time(self.time)}: {self.detail}"
+
+
 TimelineEntry = RecordedFrame | RecordedDrop | RecordedFault | RecordedStep
 
 
@@ -87,6 +101,8 @@ class RunRecorder:
         self.timeline: list[TimelineEntry] = []
         self.frames: list[RecordedFrame] = []
         self.assertions: list[RecordedAssertion] = []
+        self.evidence: dict[str, EvidencePoint] = {}
+        self.related_reports: dict[str, str] = {}
         self.signals: dict[str, list[tuple[int, object]]] = {}
         self._rx_frame_by_sequence: dict[int, int] = {}
 
@@ -169,6 +185,7 @@ def format_virtual_time(microseconds: int) -> str:
 
 
 __all__ = [
+    "EvidencePoint",
     "RecordedAssertion",
     "RecordedDrop",
     "RecordedFault",

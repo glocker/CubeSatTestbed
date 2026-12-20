@@ -145,6 +145,8 @@ def test_eps_named_fault_reactions_affect_telemetry_and_payload_rail() -> None:
     assert telemetry["battery_percent"] == 50.0
     assert telemetry["solar_input_w"] == 0.0
     assert telemetry["battery_voltage_v"] == 4.8
+    assert telemetry["undervoltage"] == 1
+    assert telemetry["cell_dead"] == 1
     assert not telemetry["payload_rail_enabled"]
     assert payload.power_status == "offline"
     assert eps.active_named_faults() == frozenset(
@@ -155,6 +157,26 @@ def test_eps_named_fault_reactions_affect_telemetry_and_payload_rail() -> None:
             EPS_SOLAR_ARRAY_OFFLINE_FAULT,
         }
     )
+
+
+def test_eps_current_and_flags_use_model_voltage_not_spoofed_telemetry() -> None:
+    engine = DiscreteEventEngine()
+    faults = FaultInjectionEngine(engine)
+    eps = GenericEpsModule(
+        GenericEpsConfig(temperature_c=-12, base_load_w=2.0), fault_engine=faults
+    )
+    engine.schedule_fault("state_override", "eps.model.battery_voltage_v", value=8.0)
+    engine.schedule_fault("signal_override", "eps.telemetry.battery_voltage_v", value=5.0)
+    engine.run_until_idle()
+    values = eps.telemetry()
+    assert values["battery_voltage_v"] == 5.0
+    assert values["temperature_c"] == -12
+    assert values["load_current_a"] == 0.25
+    assert values["undervoltage"] == values["cell_dead"] == 0
+    engine.schedule_fault("state_override", "eps.model.battery_voltage_v", value=0.0)
+    engine.run_until_idle()
+    assert eps.telemetry()["load_current_a"] == 0.0
+    assert eps.telemetry()["undervoltage"] == 1
 
 
 def test_eps_state_and_signal_overrides_are_passive_inputs() -> None:

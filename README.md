@@ -111,8 +111,10 @@ uv run cubesat-testbed case show stale-eps-housekeeping
 uv run cubesat-testbed case run stale-eps-housekeeping --html-dir reports
 ```
 
-`reports/failure.html` shows the missed shutdown deadline. `reports/fixed.html`
-shows the same loss with a freshness policy. The complete case returns 0 only
+Open `reports/failure.html` and follow the dropped fragment to the stale sample
+and late command. The linked `fixed.html` shows the same loss with a freshness
+policy. The [CI workflow](https://github.com/glocker/CubeSatTestbed/actions/workflows/ci.yml)
+also generates the `stale-eps-housekeeping` artifact. The complete case returns 0 only
 when the expected PASS / FAIL / PASS is reproduced. This is a synthetic case,
 not a mission incident. [Copy it and adapt it for CI](docs/case-studies.md).
 
