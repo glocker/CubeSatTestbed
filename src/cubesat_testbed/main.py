@@ -11,7 +11,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from cubesat_testbed.cases import CASE_NAMES, VARIANTS, CaseStudy, ExpectedSummary, get_case
 from cubesat_testbed.cases.evidence import record_case_evidence
@@ -34,7 +34,17 @@ from cubesat_testbed.examples import (
     get_example,
 )
 from cubesat_testbed.layout_import import LayoutImportError, import_layout, render_packet_toml
-from cubesat_testbed.report import RunRecorder, write_report
+from cubesat_testbed.modules import ObcPeerRule, obc_peer_rules_from_config
+from cubesat_testbed.report import (
+    RunRecorder,
+    build_run_record,
+    compare_run_records,
+    load_run_record,
+    source_hash,
+    write_comparison,
+    write_report,
+    write_run_record,
+)
 from cubesat_testbed.scenario import (
     ScenarioRunResult,
     build_obc_rules_from_file,
@@ -144,6 +154,12 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     run_parser.add_argument(
+        "--record",
+        type=Path,
+        metavar="PATH",
+        help="write a stable machine-readable run record for later comparison",
+    )
+    run_parser.add_argument(
         "--quiet",
         action="store_true",
         help="suppress normal stdout output; stderr warnings/errors are still emitted",
@@ -184,9 +200,32 @@ def _build_parser() -> argparse.ArgumentParser:
     case_run.add_argument(
         "--html-dir", type=Path, metavar="DIR", help="write one HTML report per run"
     )
+    case_run.add_argument(
+        "--record-dir", type=Path, metavar="DIR", help="write one JSON run record per variant"
+    )
     case_run.add_argument("--trace", action="store_true", help="trace frames to stderr")
     case_run.add_argument("--json", action="store_true", help="emit one JSON document")
     case_run.add_argument("--quiet", action="store_true", help="suppress text output")
+
+    compare_parser = subcommands.add_parser(
+        "compare",
+        help="compare two deterministic run records or two packaged case variants",
+        description=(
+            "Report pre-run input differences and the first observable runtime divergence. "
+            "The result establishes chronology and recorder provenance, not causality."
+        ),
+    )
+    compare_parser.add_argument("left", help="left record path, or case variant with --case")
+    compare_parser.add_argument("right", help="right record path, or case variant with --case")
+    compare_parser.add_argument(
+        "--case", metavar="NAME", help="run and compare two packaged variants"
+    )
+    compare_parser.add_argument(
+        "--html", type=Path, metavar="PATH", help="write self-contained HTML"
+    )
+    compare_parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+    compare_parser.add_argument("--quiet", action="store_true", help="suppress text output")
+    compare_parser.set_defaults(handler=_compare_command)
 
     init_parser = subcommands.add_parser(
         "init",
@@ -308,7 +347,10 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
     verbose = not (args.json or args.quiet)
     if args.html_dir is not None:
         args.html_dir.mkdir(parents=True, exist_ok=True)
+    if args.record_dir is not None:
+        args.record_dir.mkdir(parents=True, exist_ok=True)
     runs = {}
+    records: dict[str, dict[str, object]] = {}
     baseline: RunRecorder | None = None
     reproduced = True
     exit_code = _EXIT_SUCCESS
@@ -331,10 +373,27 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
         record_case_evidence(case.name, recorder, result, baseline, rules)
         if name == "baseline":
             baseline = recorder
+        record = build_run_record(
+            recorder,
+            result,
+            exit_code=_exit_code_for_result(result),
+            effective_rules=_effective_obc_rules(case.setup, rules),
+            source_hashes=_case_source_hashes(case, variant),
+        )
+        records[name] = record
+        if args.record_dir is not None:
+            write_run_record(args.record_dir / f"{name}.run.json", record)
         if args.html_dir is not None:
             recorder.related_reports = {
                 other: case.manifest.variants[other].report for other in names if other != name
             }
+            if set(names) == set(VARIANTS):
+                if name in {"baseline", "failure"}:
+                    recorder.related_reports["baseline → failure comparison"] = (
+                        "baseline-vs-failure.html"
+                    )
+                if name in {"failure", "fixed"}:
+                    recorder.related_reports["failure → fixed comparison"] = "failure-vs-fixed.html"
             write_report(args.html_dir / variant.report, recorder, result)
         actual = ExpectedSummary.from_result(result)
         matches = actual == variant.expected
@@ -357,6 +416,15 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
             _print_run_summary(result)
             if not matches:
                 print(f"MISMATCH expected {variant.expected}; got {actual}")
+    if args.html_dir is not None and set(names) == set(VARIANTS):
+        write_comparison(
+            args.html_dir / "baseline-vs-failure.html",
+            compare_run_records(records["baseline"], records["failure"]),
+        )
+        write_comparison(
+            args.html_dir / "failure-vs-fixed.html",
+            compare_run_records(records["failure"], records["fixed"]),
+        )
     if args.json:
         _print_json(
             {"case": case.name, "reproduced": reproduced, "exit_code": exit_code, "runs": runs}
@@ -366,11 +434,109 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
     return exit_code
 
 
+def _case_source_hashes(case: CaseStudy, variant: object) -> dict[str, str]:
+    scenario = cast("Any", variant).scenario
+    rules = cast("Any", variant).rules
+    paths = {"setup": case.directory / "setup.toml", "scenario": case.directory / scenario}
+    if rules is not None:
+        paths["rules"] = case.directory / rules
+    return {name: source_hash(path) for name, path in paths.items()}
+
+
+def _compare_command(args: argparse.Namespace) -> int:
+    try:
+        if args.case is None:
+            left = load_run_record(Path(args.left))
+            right = load_run_record(Path(args.right))
+        else:
+            case = get_case(args.case)
+            left = _case_variant_record(case, args.left)
+            right = _case_variant_record(case, args.right)
+        comparison = compare_run_records(left, right)
+        if args.html is not None:
+            write_comparison(args.html, comparison)
+        exit_code = _EXIT_SUCCESS if comparison["identical"] else _EXIT_ASSERTION_FAILURE
+        if args.json:
+            _print_json(comparison)
+        elif not args.quiet:
+            _print_comparison(comparison)
+        return exit_code
+    except (OSError, ValueError, RuntimeError) as exc:
+        _print_error(
+            str(exc), json_output=args.json, exit_code=_EXIT_EXECUTION_ERROR, kind="execution_error"
+        )
+        return _EXIT_EXECUTION_ERROR
+
+
+def _case_variant_record(case: CaseStudy, name: str) -> dict[str, object]:
+    try:
+        variant = case.manifest.variants[name]
+    except KeyError:
+        raise ValueError(
+            f"unknown variant {name!r}; available variants: {', '.join(VARIANTS)}"
+        ) from None
+    rules = build_obc_rules_from_file(case.directory / variant.rules) if variant.rules else None
+    recorder = RunRecorder()
+    result = run_scenario(
+        load_scenario(case.directory / variant.scenario, setup=case.setup),
+        case.setup,
+        output=io.StringIO(),
+        obc_rules=rules,
+        recorder=recorder,
+    )
+    return build_run_record(
+        recorder,
+        result,
+        exit_code=_exit_code_for_result(result),
+        effective_rules=_effective_obc_rules(case.setup, rules),
+        source_hashes=_case_source_hashes(case, variant),
+    )
+
+
+def _print_comparison(comparison: dict[str, object]) -> None:
+    print("IDENTICAL" if comparison["identical"] else "DIFFERENT")
+    for difference in cast("list[dict[str, object]]", comparison["input_differences"]):
+        print(f"INPUT {difference['path']}: {difference['change']}")
+    overall = cast("dict[str, object] | None", comparison["first_divergence"])
+    if overall is not None and overall["kind"] == "input":
+        difference = cast("dict[str, object]", overall["difference"])
+        print(f"FIRST DIVERGENCE pre-run input {difference['path']}")
+    first = cast("dict[str, object] | None", comparison["first_observable_divergence"])
+    if first is None:
+        print("FIRST RUNTIME DIVERGENCE none")
+    else:
+        left = cast("dict[str, object] | None", first.get("left"))
+        right = cast("dict[str, object] | None", first.get("right"))
+        event = right or left or {}
+        print(
+            f"FIRST RUNTIME DIVERGENCE {first['change']} "
+            f"t={event.get('time_us')} kind={event.get('kind')} alignment={first['alignment']}"
+        )
+    summary = cast("dict[str, int]", comparison["summary"])
+    if summary:
+        print("LATER DIFFERENCES " + " ".join(f"{key}={value}" for key, value in summary.items()))
+    print(str(comparison["causality_note"]))
+
+
+def _effective_obc_rules(
+    setup: TestbedConfig,
+    overrides: dict[str, tuple[ObcPeerRule, ...]] | None,
+) -> dict[str, tuple[ObcPeerRule, ...]]:
+    effective = {
+        name: obc_peer_rules_from_config(node.rules)
+        for name, node in setup.nodes.items()
+        if node.rules
+    }
+    if overrides is not None:
+        effective.update(overrides)
+    return effective
+
+
 def _run_command(args: argparse.Namespace) -> int:
     suppress_assertion_output = bool(args.quiet or args.json)
     output = io.StringIO() if suppress_assertion_output else None
     clock: Clock | None = RealTimeClock() if args.realtime else None
-    recorder = RunRecorder() if args.html is not None else None
+    recorder = RunRecorder() if args.html is not None or args.record is not None else None
 
     started = time.perf_counter()
     try:
@@ -435,6 +601,31 @@ def _run_command(args: argparse.Namespace) -> int:
                 kind="report_error",
             )
             return _EXIT_EXECUTION_ERROR
+
+    if recorder is not None and args.record is not None:
+        try:
+            record = build_run_record(
+                recorder,
+                result,
+                exit_code=_exit_code_for_result(result),
+                effective_rules=_effective_obc_rules(setup, obc_rules),
+                source_hashes={
+                    "setup": source_hash(config_path),
+                    "scenario": source_hash(scenario_path),
+                    **({"rules": source_hash(args.rules)} if args.rules is not None else {}),
+                },
+            )
+            write_run_record(args.record, record)
+        except (OSError, ValueError, TypeError) as exc:
+            _print_error(
+                f"could not write run record to {args.record}: {exc}",
+                json_output=args.json,
+                exit_code=_EXIT_EXECUTION_ERROR,
+                kind="report_error",
+            )
+            return _EXIT_EXECUTION_ERROR
+        if not args.quiet:
+            print(f"run record written to {args.record}", file=sys.stderr)
 
     if recorder is not None and args.html is not None:
         try:

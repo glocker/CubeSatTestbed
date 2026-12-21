@@ -29,7 +29,8 @@ def check_wheel(directory: Path) -> None:
     for name in names:
         assert cli("show", name, "--copy-to", name).strip()
         reports = directory / name / "reports"
-        args = ("run", name, "--json", "--html-dir", str(reports))
+        records = directory / name / "records"
+        args = ("run", name, "--json", "--html-dir", str(reports), "--record-dir", str(records))
         first = cli(*args)
         html = {path.name: path.read_bytes() for path in reports.glob("*.html")}
         assert cli(*args) == first
@@ -41,7 +42,7 @@ def check_wheel(directory: Path) -> None:
             "failure": 1,
             "fixed": 0,
         }
-        assert len(html) == 3
+        assert len(html) == (5 if name == "stale-eps-housekeeping" else 3)
         if name == "stale-eps-housekeeping":
             failure = result["runs"]["failure"]["evidence"]
             fixed = result["runs"]["fixed"]["evidence"]
@@ -49,6 +50,27 @@ def check_wheel(directory: Path) -> None:
             assert failure["lost_fragment"]["facts"]["baseline_rx_frame"]
             assert failure["power_off"]["time"] == 3_000_000
             assert fixed["power_off"]["time"] == 2_500_000
+            assert b"First observable runtime divergence" in html["baseline-vs-failure.html"]
+            assert b"not infer causality" in html["failure-vs-fixed.html"]
+            compared = subprocess.run(
+                [
+                    executable,
+                    "compare",
+                    str(records / "baseline.run.json"),
+                    str(records / "failure.run.json"),
+                    "--json",
+                ],
+                cwd=directory,
+                env=env,
+                check=False,
+                stdout=subprocess.PIPE,
+                text=True,
+                timeout=30,
+            )
+            assert compared.returncode == 1
+            comparison = json.loads(compared.stdout)
+            assert comparison["first_observable_divergence"]
+            assert comparison["summary"]["assertion"] >= 1
         print(f"{name}: wheel reproduced baseline, failure and fixed")
 
 
