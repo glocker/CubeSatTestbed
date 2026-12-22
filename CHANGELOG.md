@@ -19,6 +19,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Expanded EPS housekeeping to include load current, temperature, mode, cell
   voltages and fault bits. Text, JSON and linked case reports identify the lost
   fragment, last complete voltage sample, power-off command and deadline status.
+- Added deterministic schema-v1 run records (`run --record`, case `--record-dir`)
+  and `compare` for input differences, aligned events and the first observable
+  divergence, with JSON, quiet and self-contained HTML output.
 
 ## [1.2.0] - 2026-12-15
 

@@ -548,6 +548,17 @@ The layout is fixed by the golden vectors in `tests/golden_vectors/zmq/`:
 Out of scope: a hub embedded in the testbed (it is always a client), ZeroMQ
 authentication (CURVE), and CSP v1's one-byte address prefix.
 
+## Run records and first observable divergence
+
+Add `--record run.json` to preserve canonical effective inputs and every recorded
+frame, decoded signal, drop, fault, step and assertion in virtual-time order. Compare
+two records with `cubesat-testbed compare LEFT RIGHT`; `--json`, `--quiet` and
+`--html` compose like run output. Packaged variants can be run and compared directly
+with `compare --case NAME LEFT_VARIANT RIGHT_VARIANT`. Exit 0 means identical, 1
+means differences, and 2 means an error. The first divergence and subsequent changes
+are chronological observations, not automatic causal or root-cause inference. See
+[Deterministic run records and comparison](run-comparison.md) for schema and alignment.
+
 ## Telemetry wire encoding
 
 Every configured telemetry signal requires a wire layout (`offset`, then

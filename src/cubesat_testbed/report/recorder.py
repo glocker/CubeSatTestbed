@@ -10,7 +10,7 @@ thing. It imports nothing from the scenario runner, which in turn depends on it.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any
 
 from cubesat_testbed.transport.base import TransportEnvelope
@@ -76,6 +76,18 @@ class RecordedAssertion:
 
 
 @dataclass(frozen=True, slots=True)
+class RecordedEvent:
+    """One stable, machine-readable observation in total recorder order."""
+
+    sequence: int
+    time: int
+    kind: str
+    identity: dict[str, object]
+    body: dict[str, object]
+    relations: tuple[dict[str, object], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class EvidencePoint:
     """A case-specific observation linked to the frame that supports it."""
 
@@ -101,10 +113,15 @@ class RunRecorder:
         self.timeline: list[TimelineEntry] = []
         self.frames: list[RecordedFrame] = []
         self.assertions: list[RecordedAssertion] = []
+        self.events: list[RecordedEvent] = []
         self.evidence: dict[str, EvidencePoint] = {}
         self.related_reports: dict[str, str] = {}
         self.signals: dict[str, list[tuple[int, object]]] = {}
         self._rx_frame_by_sequence: dict[int, int] = {}
+        self._frame_event_by_id: dict[int, int] = {}
+        self._signal_counts: dict[str, int] = {}
+        self._drop_count = 0
+        self._assertion_counts: dict[int, int] = {}
 
     def begin(self, setup: TestbedConfig, scenario: ScenarioScript) -> None:
         """Remember what is being run; the report describes both."""
@@ -124,6 +141,13 @@ class RunRecorder:
         )
         self.frames.append(frame)
         self.timeline.append(frame)
+        event = self._event(
+            0 if record.time is None else record.time,
+            "frame",
+            {"direction": record.direction, "envelope_sequence": envelope.sequence},
+            {"frame_id": frame.frame_id, **asdict(record)},
+        )
+        self._frame_event_by_id[frame.frame_id] = event.sequence
         if record.direction == "RX":
             self._rx_frame_by_sequence[envelope.sequence] = frame.frame_id
 
@@ -134,8 +158,21 @@ class RunRecorder:
 
     # --- the rest of the run --------------------------------------------------------
 
+    def _event(
+        self,
+        time: int,
+        kind: str,
+        identity: dict[str, object],
+        body: dict[str, object],
+        relations: tuple[dict[str, object], ...] = (),
+    ) -> RecordedEvent:
+        event = RecordedEvent(len(self.events) + 1, time, kind, identity, body, relations)
+        self.events.append(event)
+        return event
+
     def step(self, time: int, number: int, step: Any) -> None:
         self.timeline.append(RecordedStep(time=time, number=number, text=describe_step(step)))
+        self._event(time, "scenario_step", {"step_index": number}, step.model_dump(mode="json"))
 
     def drop(self, dropped: DroppedPacket) -> None:
         self.timeline.append(
@@ -148,15 +185,62 @@ class RunRecorder:
                 limit=dropped.limit,
             )
         )
+        self._drop_count += 1
+        self._event(
+            dropped.time,
+            "drop",
+            {
+                "sender": dropped.sender,
+                "destination": dropped.destination,
+                "ordinal": self._drop_count,
+            },
+            {"reason": dropped.reason, "detail": dropped.detail, "limit": dropped.limit},
+        )
 
     def fault(self, event: BusFaultEvent) -> None:
         self.timeline.append(RecordedFault(event=event))
+        self._event(
+            event.time,
+            "bus_fault",
+            {"rule": event.rule, "match": event.match, "direction": event.direction},
+            asdict(event),
+        )
 
-    def signal(self, time: int, signal: str, value: object) -> None:
+    def signal(self, time: int, signal: str, value: object, evidence_frame: int | None) -> None:
         self.signals.setdefault(signal, []).append((time, value))
+        ordinal = self._signal_counts.get(signal, 0) + 1
+        self._signal_counts[signal] = ordinal
+        relations = self._frame_relation("observed_from", evidence_frame)
+        self._event(
+            time,
+            "decoded_signal",
+            {"signal": signal, "sample_ordinal": ordinal},
+            {"signal": signal, "value": value, "evidence_frame": evidence_frame},
+            relations,
+        )
 
-    def assertion(self, result: AssertionResult, evidence_frame: int | None) -> None:
+    def assertion(
+        self, result: AssertionResult, evidence_frame: int | None, *, step_index: int
+    ) -> None:
         self.assertions.append(RecordedAssertion(result=result, evidence_frame=evidence_frame))
+        result_index = self._assertion_counts.get(step_index, 0) + 1
+        self._assertion_counts[step_index] = result_index
+        relations = self._frame_relation("evaluated_from", evidence_frame)
+        self._event(
+            result.evaluated_at,
+            "assertion",
+            {"step_index": step_index, "result_index": result_index},
+            {**asdict(result), "operator": result.operator.value, "evidence_frame": evidence_frame},
+            relations,
+        )
+
+    def _frame_relation(self, relation: str, frame_id: int | None) -> tuple[dict[str, object], ...]:
+        if frame_id is None:
+            return ()
+        event_sequence = self._frame_event_by_id.get(frame_id)
+        if event_sequence is None:
+            return ()
+        return ({"type": relation, "event_sequence": event_sequence},)
 
 
 _DURATION_KEYS = frozenset({"virtual_time", "duration", "timeout", "delay", "hold"})
@@ -188,6 +272,7 @@ __all__ = [
     "EvidencePoint",
     "RecordedAssertion",
     "RecordedDrop",
+    "RecordedEvent",
     "RecordedFault",
     "RecordedFrame",
     "RecordedStep",

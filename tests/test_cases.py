@@ -64,7 +64,11 @@ def test_case_reproduces_frame_loss_and_command_timing(
     assert main(args) == 0
     first = capsys.readouterr()
     reports = {path.name: path.read_bytes() for path in tmp_path.glob("*.html")}
-    assert set(reports) == {f"{name}.html" for name in VARIANTS}
+    assert set(reports) == {
+        *(f"{name}.html" for name in VARIANTS),
+        "baseline-vs-failure.html",
+        "failure-vs-fixed.html",
+    }
     assert (
         b"shutdown_deadline" in reports["failure.html"] and b"frame_lost" in reports["failure.html"]
     )
@@ -105,6 +109,13 @@ def test_case_reproduces_frame_loss_and_command_timing(
         html = reports[f"{name}.html"].decode()
         for other in set(VARIANTS) - {name}:
             assert f'href="{other}.html"' in html
+        expected_comparisons = {
+            "baseline": ("baseline-vs-failure.html",),
+            "failure": ("baseline-vs-failure.html", "failure-vs-fixed.html"),
+            "fixed": ("failure-vs-fixed.html",),
+        }
+        for comparison in expected_comparisons[name]:
+            assert f'href="{comparison}"' in html
         for point in evidence.values():
             frame = point["frame_id"]
             assert f'href="#f{frame}"' in html and f'id="f{frame}"' in html

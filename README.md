@@ -118,6 +118,16 @@ also generates the `stale-eps-housekeeping` artifact. The complete case returns 
 when the expected PASS / FAIL / PASS is reproduced. This is a synthetic case,
 not a mission incident. [Copy it and adapt it for CI](docs/case-studies.md).
 
+To keep evidence from any run and find its first observable difference later:
+
+```sh
+uv run cubesat-testbed run --config setup.toml --scenario scenario.yaml --record run.json
+uv run cubesat-testbed compare baseline.json run.json --html comparison.html
+```
+
+Comparison reports chronology and explicit frame provenance, not inferred root
+cause. See [run records and deterministic comparison](docs/run-comparison.md).
+
 ## Walkthrough: your first scenario
 
 Same run as Quickstart above, but step by step — what each config field means and

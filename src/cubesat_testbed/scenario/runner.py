@@ -684,7 +684,9 @@ class ScenarioRunner:
 
         self._assertion_results.append(result)
         if self.runtime.recorder is not None:
-            self.runtime.recorder.assertion(result, self._signal_evidence.get(assertion.signal))
+            self.runtime.recorder.assertion(
+                result, self._signal_evidence.get(assertion.signal), step_index=index
+            )
         print(format_assertion_result(result), file=self._output)
         self.runtime.engine.schedule_assertion(
             result.name, passed=result.passed, detail=result.detail
@@ -766,7 +768,7 @@ class ScenarioRunner:
         for result in results:
             self._assertion_results.append(result)
             if self.runtime.recorder is not None:
-                self.runtime.recorder.assertion(result, evidence)
+                self.runtime.recorder.assertion(result, evidence, step_index=index)
             print(format_assertion_result(result), file=self._output)
             self.runtime.engine.schedule_assertion(
                 result.name, passed=result.passed, detail=result.detail
@@ -1099,7 +1101,10 @@ class ScenarioRunner:
         self._latest_telemetry[event.payload.signal] = event.payload.value
         if self.runtime.recorder is not None:
             self.runtime.recorder.signal(
-                self.runtime.engine.now, event.payload.signal, event.payload.value
+                self.runtime.engine.now,
+                event.payload.signal,
+                event.payload.value,
+                self._signal_evidence.get(event.payload.signal),
             )
 
     def _arm_physical_step(self) -> None:

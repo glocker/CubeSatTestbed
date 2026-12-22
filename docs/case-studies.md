@@ -39,8 +39,11 @@ skipping the dropped frame restores the next match. `baseline_rx_frame` refers t
 known loss, not automatic root-cause analysis. A single-variant run has no baseline
 comparison or sibling links.
 
-CI builds the `stale-eps-housekeeping` artifact with all three reports and
-`results.json`. It expires after 14 days and requires a GitHub sign-in.
+CI builds the `stale-eps-housekeeping` artifact with all three reports,
+`baseline-vs-failure.html`, `failure-vs-fixed.html` and `results.json`. The comparison
+reports name the first observable divergence and later command/assertion differences,
+without claiming root cause. See [run comparison](run-comparison.md). The artifact
+expires after 14 days and requires a GitHub sign-in.
 
 ## Exit codes and evidence
 
@@ -53,7 +56,9 @@ CI builds the `stale-eps-housekeeping` artifact with all three reports and
   to stderr. `--json` writes one document with `case`, `exit_code`, `reproduced`
   and `runs` keyed by variant. Each contains the usual run result, `expected`
   and `matches_expected`. `--html-dir` writes one self-contained report for each
-  selected variant, including the failing run. Generated HTML is not case input.
+  selected variant, including the failing run; a full run also writes two linked
+  comparison reports. `--record-dir` writes the schema-v1 run records. Generated
+  HTML and records are not case input.
 
 ## Make a regression of your own
 
