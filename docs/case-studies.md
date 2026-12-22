@@ -93,12 +93,16 @@ cubesat-testbed run --config setup.toml --scenario lost-fragment.yaml --rules fi
 
 ## Packaged contract, schema version 1
 
+Every case also carries a mandatory [evidence provenance manifest](evidence-provenance.md).
+CLI, JSON, run records and HTML render the same claim level and classified inputs;
+CI rejects an incomplete manifest.
+
 Each name in `cases.CASE_NAMES` identifies one directory in the package. Required
 files: `README.md` (finding, architecture and limitations), `SOURCES.md` (origins and
 assumptions), `setup.toml` (in-memory, simulated nodes only), and
 [`case.toml`](../src/cubesat_testbed/cases/stale-eps-housekeeping/case.toml). The
 manifest specifies `schema_version = 1`, a `summary`, extra input filenames in
-`sources`, and exactly three `variants`: `baseline`, `failure`, `fixed`.
+`sources`, mandatory `provenance`, and exactly three `variants`: `baseline`, `failure`, `fixed`.
 Each specifies `scenario`, optional replacement `rules`, a distinct `.html` report
 filename and `expected`: total `assertions`, ordered `failed` assertion names,
 ordered `drops` reasons and count of `bus_faults`. Only `failure` has failed

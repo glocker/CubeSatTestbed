@@ -323,7 +323,8 @@ def _case_command(args: argparse.Namespace) -> int:
     try:
         if args.case_command == "list":
             for name in CASE_NAMES:
-                print(f"{name}  {get_case(name).manifest.summary}")
+                case = get_case(name)
+                print(f"{name}  [{case.manifest.provenance.claim_level}] {case.manifest.summary}")
             return _EXIT_SUCCESS
         case = get_case(args.name)
         if args.case_command == "show":
@@ -345,6 +346,8 @@ def _case_command(args: argparse.Namespace) -> int:
 def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
     names = (args.variant,) if args.variant else VARIANTS
     verbose = not (args.json or args.quiet)
+    if verbose:
+        print(case.manifest.provenance.render_text())
     if args.html_dir is not None:
         args.html_dir.mkdir(parents=True, exist_ok=True)
     if args.record_dir is not None:
@@ -361,6 +364,7 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
         if args.trace:
             print(f"CASE {case.name} / {name}", file=sys.stderr)
         recorder = RunRecorder()
+        recorder.case_provenance = case.manifest.provenance.model_dump(mode="json")
         rules = build_obc_rules_from_file(case.directory / variant.rules) if variant.rules else None
         result = run_scenario(
             load_scenario(case.directory / variant.scenario, setup=case.setup),
@@ -427,7 +431,13 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
         )
     if args.json:
         _print_json(
-            {"case": case.name, "reproduced": reproduced, "exit_code": exit_code, "runs": runs}
+            {
+                "case": case.name,
+                "provenance": case.manifest.provenance.model_dump(mode="json"),
+                "reproduced": reproduced,
+                "exit_code": exit_code,
+                "runs": runs,
+            }
         )
     elif verbose:
         print(f"CASE {case.name}: {'REPRODUCED' if reproduced else 'MISMATCH'}")
@@ -437,7 +447,11 @@ def _run_case(case: CaseStudy, args: argparse.Namespace) -> int:
 def _case_source_hashes(case: CaseStudy, variant: object) -> dict[str, str]:
     scenario = cast("Any", variant).scenario
     rules = cast("Any", variant).rules
-    paths = {"setup": case.directory / "setup.toml", "scenario": case.directory / scenario}
+    paths = {
+        "case_manifest": case.directory / "case.toml",
+        "setup": case.directory / "setup.toml",
+        "scenario": case.directory / scenario,
+    }
     if rules is not None:
         paths["rules"] = case.directory / rules
     return {name: source_hash(path) for name, path in paths.items()}
@@ -477,6 +491,7 @@ def _case_variant_record(case: CaseStudy, name: str) -> dict[str, object]:
         ) from None
     rules = build_obc_rules_from_file(case.directory / variant.rules) if variant.rules else None
     recorder = RunRecorder()
+    recorder.case_provenance = case.manifest.provenance.model_dump(mode="json")
     result = run_scenario(
         load_scenario(case.directory / variant.scenario, setup=case.setup),
         case.setup,

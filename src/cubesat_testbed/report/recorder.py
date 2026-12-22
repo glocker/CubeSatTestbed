@@ -110,6 +110,7 @@ class RunRecorder:
     def __init__(self) -> None:
         self.setup: TestbedConfig | None = None
         self.scenario: ScenarioScript | None = None
+        self.case_provenance: dict[str, object] | None = None
         self.timeline: list[TimelineEntry] = []
         self.frames: list[RecordedFrame] = []
         self.assertions: list[RecordedAssertion] = []

@@ -6,7 +6,7 @@ import shutil
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -22,6 +22,30 @@ _ROOT = Path(__file__).resolve().parent
 CASE_NAMES = ("stale-eps-housekeeping",)
 VARIANTS = ("baseline", "failure", "fixed")
 _Filename = Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")]
+_Url = Annotated[str, Field(pattern=r"^https://[^\s]+$")]
+EvidenceClass = Literal[
+    "measured", "independently_verified", "public_source", "synthetic_model", "assumption"
+]
+EvidenceKind = Literal[
+    "protocol_revision",
+    "layout_source",
+    "packet_bytes",
+    "model_origin",
+    "thresholds",
+    "fault_timing",
+    "other",
+]
+ClaimLevel = Literal[
+    "integration_risk", "reproduced_published_incident", "independently_predicted_defect"
+]
+_REQUIRED_EVIDENCE_KINDS = {
+    "protocol_revision",
+    "layout_source",
+    "packet_bytes",
+    "model_origin",
+    "thresholds",
+    "fault_timing",
+}
 
 
 class _CaseModel(BaseModel):
@@ -44,6 +68,83 @@ class ExpectedSummary(_CaseModel):
         )
 
 
+class EvidenceInput(_CaseModel):
+    id: _Filename
+    kind: EvidenceKind
+    classification: EvidenceClass
+    description: str = Field(min_length=1)
+    artifact: _Filename | None = None
+    source_url: _Url | None = None
+    revision: str | None = Field(default=None, min_length=1)
+    license: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_source(self) -> Self:
+        if self.classification in {"independently_verified", "public_source", "measured"} and (
+            self.source_url is None or self.revision is None
+        ):
+            raise ValueError(
+                f"{self.id}: {self.classification} evidence requires source_url and revision"
+            )
+        if self.artifact is None and self.source_url is None:
+            raise ValueError(f"evidence input {self.id!r} requires artifact or source_url")
+        return self
+
+
+class ProvenanceManifest(_CaseModel):
+    claim_level: ClaimLevel
+    claim: str = Field(min_length=1)
+    limitations: str = Field(min_length=1)
+    claim_source_url: _Url | None = None
+    claim_source_revision: str | None = Field(default=None, min_length=1)
+    inputs: list[EvidenceInput] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_contract(self) -> Self:
+        ids = [item.id for item in self.inputs]
+        if len(ids) != len(set(ids)):
+            raise ValueError("provenance input ids must be unique")
+        missing = sorted(_REQUIRED_EVIDENCE_KINDS - {item.kind for item in self.inputs})
+        if missing:
+            raise ValueError(f"provenance is missing required evidence kinds: {', '.join(missing)}")
+        has_claim_source = (
+            self.claim_source_url is not None or self.claim_source_revision is not None
+        )
+        if self.claim_level == "integration_risk":
+            if has_claim_source:
+                raise ValueError("integration_risk must not cite an incident/defect claim source")
+        elif self.claim_source_url is None or self.claim_source_revision is None:
+            raise ValueError(
+                f"{self.claim_level} requires claim_source_url and claim_source_revision"
+            )
+        return self
+
+    @property
+    def label(self) -> str:
+        return {
+            "integration_risk": "Integration risk",
+            "reproduced_published_incident": "Reproduced published incident",
+            "independently_predicted_defect": "Independently predicted defect",
+        }[self.claim_level]
+
+    def render_text(self) -> str:
+        lines = [
+            "PROVENANCE",
+            f"Claim level: {self.claim_level} ({self.label})",
+            f"Claim: {self.claim}",
+            f"Limitations: {self.limitations}",
+            "Material inputs:",
+        ]
+        for item in self.inputs:
+            source = item.artifact or item.source_url
+            revision = f" revision={item.revision}" if item.revision else ""
+            lines.append(
+                f"- {item.id}: kind={item.kind} class={item.classification} "
+                f"source={source}{revision} license={item.license} — {item.description}"
+            )
+        return "\n".join(lines)
+
+
 class Variant(_CaseModel):
     scenario: _Filename
     rules: _Filename | None = None
@@ -55,6 +156,7 @@ class CaseManifest(_CaseModel):
     schema_version: int = Field(ge=1, le=1)
     summary: str = Field(min_length=1)
     sources: list[_Filename]
+    provenance: ProvenanceManifest
     variants: dict[str, Variant]
 
     @model_validator(mode="after")
@@ -76,6 +178,7 @@ class CaseManifest(_CaseModel):
 
     def resources(self) -> set[str]:
         names = {"case.toml", "setup.toml", "README.md", "SOURCES.md", *self.sources}
+        names.update(item.artifact for item in self.provenance.inputs if item.artifact is not None)
         for variant in self.variants.values():
             names.add(variant.scenario)
             if variant.rules is not None:
@@ -91,10 +194,11 @@ class CaseStudy:
     setup: TestbedConfig
 
     def describe(self) -> str:
-        return "\n\n".join(
+        narrative = "\n\n".join(
             (self.directory / name).read_text(encoding="utf-8").strip()
             for name in ("README.md", "SOURCES.md")
         )
+        return f"{self.manifest.provenance.render_text()}\n\n{narrative}"
 
     def copy_to(self, target: Path) -> None:
         # Never mix versions or overwrite an edited regression.

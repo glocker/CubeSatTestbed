@@ -548,6 +548,15 @@ The layout is fixed by the golden vectors in `tests/golden_vectors/zmq/`:
 Out of scope: a hub embedded in the testbed (it is always a client), ZeroMQ
 authentication (CURVE), and CSP v1's one-byte address prefix.
 
+## Evidence provenance
+
+Packaged cases declare a claim level and classify protocol, layout, packet bytes,
+model origin, thresholds and fault timing. `case show`, JSON, run records and HTML
+render the same manifest; missing evidence is a case validation error. The synthetic
+EPS case claims only an integration risk. A real wire layout plus synthetic behavior
+does not establish a defect in a real spacecraft. See
+[Evidence provenance and claim boundaries](evidence-provenance.md).
+
 ## Run records and first observable divergence
 
 Add `--record run.json` to preserve canonical effective inputs and every recorded

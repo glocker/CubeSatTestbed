@@ -2,6 +2,60 @@ schema_version = 1
 summary = "Synthetic EPS undervoltage: one lost CSP fragment delays payload shutdown."
 sources = ["housekeeping.csv"]
 
+[provenance]
+claim_level = "integration_risk"
+claim = "This synthetic case demonstrates an integration risk: loss of one CSP fragment can leave an OBC using stale EPS housekeeping long enough to miss the modeled payload-shutdown deadline, while a freshness policy meets that deadline."
+limitations = "This is not a flight incident, defect report, battery-physics validation or qualification result. All subsystem behavior, values, thresholds, timing and traffic are synthetic; only the pinned protocol behavior has independent implementation evidence."
+
+[[provenance.inputs]]
+id = "csp-v2-cfp2"
+kind = "protocol_revision"
+classification = "independently_verified"
+description = "CSP v2 CFP2 framing behavior is checked by repository tests against the pinned official libcsp implementation."
+source_url = "https://github.com/libcsp/libcsp/tree/v2.1"
+revision = "v2.1 commit 48f7fb0"
+license = "MIT"
+
+[[provenance.inputs]]
+id = "eps-housekeeping-layout"
+kind = "layout_source"
+classification = "synthetic_model"
+description = "Project-authored 19-byte EPS housekeeping ICD; it does not come from a spacecraft or vendor."
+artifact = "housekeeping.csv"
+license = "Apache-2.0"
+
+[[provenance.inputs]]
+id = "packet-byte-generation"
+kind = "packet_bytes"
+classification = "synthetic_model"
+description = "The generic EPS model generates packet values at runtime and the project codec encodes them; no captured hardware bytes are used."
+artifact = "setup.toml"
+license = "Apache-2.0"
+
+[[provenance.inputs]]
+id = "subsystem-behavior"
+kind = "model_origin"
+classification = "synthetic_model"
+description = "Built-in generic_eps, obc_peer and simple_payload models implement the modeled behavior."
+artifact = "setup.toml"
+license = "Apache-2.0"
+
+[[provenance.inputs]]
+id = "protection-values"
+kind = "thresholds"
+classification = "assumption"
+description = "The 5 V fault, 6.5 V OBC threshold, 1.5 s freshness limit and 3 s shutdown deadline are illustrative choices."
+artifact = "setup.toml"
+license = "Apache-2.0"
+
+[[provenance.inputs]]
+id = "fragment-loss-timing"
+kind = "fault_timing"
+classification = "assumption"
+description = "The selected CFP2 fragment, loss at 2 s and deterministic seed 23 are scenario choices, not measured rates or mission data."
+artifact = "lost-fragment.yaml"
+license = "Apache-2.0"
+
 [variants.baseline]
 scenario = "baseline.yaml"
 report = "baseline.html"

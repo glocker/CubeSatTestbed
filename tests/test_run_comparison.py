@@ -35,7 +35,7 @@ def test_record_contains_inputs_and_every_observation_kind(
     record = records["failure"]
     assert record["schema"] == {"name": "cubesat-testbed.run-record", "version": 1}
     inputs = record["inputs"]
-    assert set(inputs["source_sha256"]) == {"setup", "scenario"}  # type: ignore[index]
+    assert set(inputs["source_sha256"]) == {"case_manifest", "setup", "scenario"}  # type: ignore[index]
     assert inputs["setup"]["effective"]["bus_faults"]["seed"] == 23  # type: ignore[index]
     assert inputs["rules"]["effective"]["obc"][0]["condition"]["signal"] == (  # type: ignore[index]
         "eps.telemetry.battery_voltage_v"
