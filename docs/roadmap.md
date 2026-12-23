@@ -1,7 +1,7 @@
 # Roadmap
 
 **Current status:** 1.2.0 is the current product version. See
-[`CHANGELOG.md`](../CHANGELOG.md) for release contents and the
+[`CHANGELOG.md`](https://github.com/glocker/CubeSatTestbed/blob/main/CHANGELOG.md) for release contents and the
 [`docs/product-guide.md`](product-guide.md) for the current scope.
 
 ## Shipped in v1.0.0
@@ -62,24 +62,18 @@
       replies observed on the bus.
 - [x] **libcsp interoperability coverage.** CSP v1 and v2 exchanges over CAN,
       KISS and ZeroMQ are exercised against the pinned libcsp implementation.
+- [x] **Layout import.** Fixed Kaitai Struct, documented ICD CSV and XTCE layouts
+      convert into editable packet TOML with explicit unsupported-field errors.
+- [x] **Outcome-first case evidence.** The packaged stale-EPS case provides
+      baseline/failure/fixed reports, deterministic comparison and provenance.
+- [x] **Public documentation and reports.** GitHub Pages publishes the docs and
+      CI-regenerated reports at permanent anonymous URLs.
 
 ## Future directions
 
 These are candidate directions rather than commitments unless a target release
 is stated.
 
-### Layout import — planned for v1.3.0
-
-Import telemetry layouts from Kaitai Struct (`.ksy`), a documented ICD CSV
-format, and XTCE. The importer will generate editable packet configuration and
-report unsupported source constructs explicitly rather than silently omitting
-them.
-
-### Public documentation and hosted sample reports
-
-Publish the documentation as a browsable static site and provide permanent
-links to generated passing and failing HTML reports, so the testbed can be
-evaluated without installing it first.
 
 ### User research and pilot teams
 

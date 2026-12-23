@@ -19,7 +19,7 @@ The config exposes the logical CSP fields required by libcsp/CSP routing:
 `priority`, `source`, `destination`, `destination_port`, `source_port`,
 `flags`. The wire layout is locked by committed golden vectors generated from
 official libcsp `v2.1` at commit `48f7fb0` — see
-[`tests/golden_vectors/README.md`](../tests/golden_vectors/README.md) for the
+[`tests/golden_vectors/README.md`](https://github.com/glocker/CubeSatTestbed/blob/main/tests/golden_vectors/README.md) for the
 generation workflow and fixture contract.
 
 CSP v1 and CSP v2 also run over a **serial KISS line** and through a **ZeroMQ
@@ -55,7 +55,7 @@ Each module's tunable physical parameters (battery capacity, power-mode
 thresholds, heat capacity, and so on) are overridable per node through an
 optional `[nodes.<node>.params]` TOML table, validated against that module's
 own configuration object — see
-[`configs/schema/module_schema.md`](../configs/schema/module_schema.md#module-parameters).
+[`configs/schema/module_schema.md`](https://github.com/glocker/CubeSatTestbed/blob/main/configs/schema/module_schema.md#module-parameters).
 
 ### Modules are the extension point
 
@@ -129,14 +129,14 @@ Optional `stale_after = "1500ms"` runs the same actions when a previously observ
 signal stops arriving. The timer uses virtual time, rearms on each decoded sample,
 and shares the threshold's cooldown. The [packaged synthetic EPS investigation](case-studies.md)
 shows the difference between reacting to voltage and reacting to missing updates.
-See the [rule reference](../configs/schema/module_schema.md#obc-peer-rules) for semantics.
+See the [rule reference](https://github.com/glocker/CubeSatTestbed/blob/main/configs/schema/module_schema.md#obc-peer-rules) for semantics.
 
 An OBC node's rules can be overridden wholesale from a standalone rules file
 (`cubesat-testbed run ... --rules PATH`, or `build_obc_rules_from_file` /
 `obc_rules=` for library callers), for example to run the same satellite
 setup against several different FDIR rule sets without editing it. A rules
 file reuses the exact same schema, keyed by node name at the top level (see
-[`configs/schema/module_schema.md`](../configs/schema/module_schema.md#obc-peer-rules)).
+[`configs/schema/module_schema.md`](https://github.com/glocker/CubeSatTestbed/blob/main/configs/schema/module_schema.md#obc-peer-rules)).
 
 ### Bus faults
 
@@ -228,7 +228,7 @@ in-memory bus and is a plain pass-through until a rule exists.
 
 Static CubeSat/testbed setup uses TOML; scenario scripts use YAML. Both are
 validated with Pydantic (`tomllib` parses the TOML). Full field reference:
-[`configs/schema/module_schema.md`](../configs/schema/module_schema.md).
+[`configs/schema/module_schema.md`](https://github.com/glocker/CubeSatTestbed/blob/main/configs/schema/module_schema.md).
 
 ```toml
 [transport]
@@ -384,7 +384,7 @@ are different code paths that share no codec code (`protocol/csp_v1*.py` and
 v2 or the other way round, and an adapter refuses a frame of the other version.
 
 What differs from CSP v2, as libcsp `v2.1` run as CSP v1 shows in the committed vectors
-(`tests/golden_vectors/csp_v1/`, see the [vector README](../tests/golden_vectors/README.md)):
+(`tests/golden_vectors/csp_v1/`, see the [vector README](https://github.com/glocker/CubeSatTestbed/blob/main/tests/golden_vectors/README.md)):
 
 - addresses are 5 bits (0-31) and **31 is the broadcast address**, so a node can be at most
   30; setup validation says so. Ports (0-63), priorities and the CRC32/HMAC flags are as in v2;
@@ -573,7 +573,7 @@ are chronological observations, not automatic causal or root-cause inference. Se
 Every configured telemetry signal requires a wire layout (`offset`, then
 `length` or `bit_offset`/`bit_length`, `type`, and optionally `count`/
 `endian`/`scale`/`offset_value`) — see
-[`configs/schema/module_schema.md`](../configs/schema/module_schema.md) for the
+[`configs/schema/module_schema.md`](https://github.com/glocker/CubeSatTestbed/blob/main/configs/schema/module_schema.md) for the
 field reference. Signals travel in telemetry packets, declared one of two ways:
 
 - `[nodes.<node>.packets.<name>]` holds the addressing (ports, `to`, priority,
