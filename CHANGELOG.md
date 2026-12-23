@@ -25,6 +25,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Added mandatory case provenance: material inputs are classified as measured,
   independently verified, public, synthetic or assumed; CLI, JSON, run records and
   HTML enforce and render explicit claim boundaries and per-input sources/licenses.
+- Added a GitHub Pages site with outcome-first landing page, rendered documentation
+  and permanent CI-regenerated sample and stale-EPS report URLs.
 
 ## [1.2.0] - 2026-12-15
 

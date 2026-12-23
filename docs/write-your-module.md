@@ -200,7 +200,7 @@ from `telemetry()`, keyed by the signal's name, and the runner encodes every
 field of a packet into one payload. A field may be a bit field (`bit_offset`,
 `bit_length`) or a fixed-length array (`count`); for an array, return a tuple
 or list of exactly `count` values. See
-[`configs/schema/module_schema.md`](../configs/schema/module_schema.md#signal-codec)
+[`configs/schema/module_schema.md`](https://github.com/glocker/CubeSatTestbed/blob/main/configs/schema/module_schema.md#signal-codec)
 and the `eps-housekeeping` example, whose `cell_voltages_v` is an array
 returned by `generic_eps`.
 
@@ -420,7 +420,7 @@ every shipped name — that is the entire difference between them and yours.
 
 - [`docs/architecture.md`](architecture.md) — where modules sit among the
   layers.
-- [`configs/schema/module_schema.md`](../configs/schema/module_schema.md) —
+- [`configs/schema/module_schema.md`](https://github.com/glocker/CubeSatTestbed/blob/main/configs/schema/module_schema.md) —
   the full setup/scenario schema, including `params`, telemetry layouts and
   OBC rules.
 - [`docs/product-guide.md`](product-guide.md) — what v1 deliberately leaves out, so you

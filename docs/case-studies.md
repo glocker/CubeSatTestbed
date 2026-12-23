@@ -15,8 +15,8 @@ makes the OBC discard the packet, so `observed_voltage` still reads 8 V. At the 
 `shutdown_deadline` the payload reports `online`. In `fixed.html` the exact same
 packet is lost, but a 1.5 s maximum age triggers a power-off command at 2.5 s.
 `baseline.html` shows the intact packet and the normal command at 2 s.
-See the [case narrative and architecture](../src/cubesat_testbed/cases/stale-eps-housekeeping/README.md)
-and [sources and assumptions](../src/cubesat_testbed/cases/stale-eps-housekeeping/SOURCES.md).
+See the [case narrative and architecture](https://github.com/glocker/CubeSatTestbed/blob/main/src/cubesat_testbed/cases/stale-eps-housekeeping/README.md)
+and [sources and assumptions](https://github.com/glocker/CubeSatTestbed/blob/main/src/cubesat_testbed/cases/stale-eps-housekeeping/SOURCES.md).
 
 ## Read the evidence
 
@@ -100,7 +100,7 @@ CI rejects an incomplete manifest.
 Each name in `cases.CASE_NAMES` identifies one directory in the package. Required
 files: `README.md` (finding, architecture and limitations), `SOURCES.md` (origins and
 assumptions), `setup.toml` (in-memory, simulated nodes only), and
-[`case.toml`](../src/cubesat_testbed/cases/stale-eps-housekeeping/case.toml). The
+[`case.toml`](https://github.com/glocker/CubeSatTestbed/blob/main/src/cubesat_testbed/cases/stale-eps-housekeeping/case.toml). The
 manifest specifies `schema_version = 1`, a `summary`, extra input filenames in
 `sources`, mandatory `provenance`, and exactly three `variants`: `baseline`, `failure`, `fixed`.
 Each specifies `scenario`, optional replacement `rules`, a distinct `.html` report

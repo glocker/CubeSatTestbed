@@ -1,0 +1,29 @@
+site_name: CubeSatTestbed
+site_description: Deterministic CubeSat subsystem integration cases and hardware-in-the-loop testbed
+site_url: https://glocker.github.io/CubeSatTestbed/
+repo_url: https://github.com/glocker/CubeSatTestbed
+repo_name: glocker/CubeSatTestbed
+edit_uri: edit/main/docs/
+theme:
+  name: mkdocs
+  locale: en
+nav:
+  - Result first: index.md
+  - Reproducible cases: case-studies.md
+  - Evidence provenance: evidence-provenance.md
+  - Run comparison: run-comparison.md
+  - Reports: reports.md
+  - Product guide: product-guide.md
+  - Architecture: architecture.md
+  - Import layouts: import-layouts.md
+  - Write a module: write-your-module.md
+  - Roadmap: roadmap.md
+  - Release notes:
+      - 1.2.0: releases/1.2.0/README.md
+markdown_extensions:
+  - admonition
+  - fenced_code
+  - tables
+  - toc:
+      permalink: true
+strict: true

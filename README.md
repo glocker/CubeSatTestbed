@@ -13,6 +13,8 @@ A modular CubeSat subsystem emulation and hardware-in-the-loop test framework.
 [1.2.0 release notes](docs/releases/1.2.0/README.md),
 [`CHANGELOG.md`](CHANGELOG.md), and [`docs/roadmap.md`](docs/roadmap.md).
 
+**See the result first:** open the permanent [stale-EPS failure report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/failure.html), follow the dropped CSP fragment to the failed shutdown invariant, then compare the [fixed report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/fixed.html). No install or GitHub sign-in is required.
+
 ## What this is
 
 The framework is built around a **Device Under Test (DUT)** concept: any
@@ -50,9 +52,8 @@ config change, not a code change.
    produces a PASS/FAIL report per assertion.
 
 See [`docs/architecture.md`](docs/architecture.md) for the full layer
-breakdown. CI also publishes [passing and deliberately failing HTML
-reports](docs/sample-reports.md), including the frame behind each assertion, as a
-14-day GitHub Actions artifact. Downloading it requires signing in to GitHub.
+breakdown. The [public documentation site](https://glocker.github.io/CubeSatTestbed/)
+includes permanent [passing and deliberately failing HTML reports](https://glocker.github.io/CubeSatTestbed/reports/), including the frame behind each assertion. CI regenerates the published files; they are never hand-edited.
 
 ## Quickstart
 
@@ -111,10 +112,7 @@ uv run cubesat-testbed case show stale-eps-housekeeping
 uv run cubesat-testbed case run stale-eps-housekeeping --html-dir reports
 ```
 
-Open `reports/failure.html` and follow the dropped fragment to the stale sample
-and late command. The linked `fixed.html` shows the same loss with a freshness
-policy. The [CI workflow](https://github.com/glocker/CubeSatTestbed/actions/workflows/ci.yml)
-also generates the `stale-eps-housekeeping` artifact. The complete case returns 0 only
+Open the public [failure report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/failure.html) and follow the dropped fragment to the stale sample and late command. The linked [fixed report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/fixed.html) shows the same loss with a freshness policy. The [CI workflow](https://github.com/glocker/CubeSatTestbed/actions/workflows/ci.yml) also keeps a short-lived downloadable artifact. The complete case returns 0 only
 when the expected PASS / FAIL / PASS is reproduced. This is a synthetic case,
 not a mission incident. Its machine-validated [evidence provenance](docs/evidence-provenance.md)
 classifies protocol evidence separately from synthetic models and assumptions.
