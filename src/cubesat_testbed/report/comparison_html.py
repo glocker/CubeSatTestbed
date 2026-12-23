@@ -33,6 +33,41 @@ def _event(event: Mapping[str, Any] | None) -> str:
     return f"{event.get('id')} t={event.get('time_us')} {event.get('kind')}{detail}"
 
 
+def _provenance(comparison: Mapping[str, Any]) -> str:
+    manifests = comparison.get("provenance", {})
+    left = manifests.get("left")
+    right = manifests.get("right")
+    if left is None and right is None:
+        return ""
+    unique = (
+        [("Both records", left)]
+        if left == right
+        else [("Left record", left), ("Right record", right)]
+    )
+    blocks: list[str] = []
+    for side, manifest in unique:
+        if manifest is None:
+            blocks.append(f"<h3>{_esc(side)}</h3><p>no case provenance</p>")
+            continue
+        inputs = "".join(
+            f"<li><code>{_esc(item['id'])}</code>: {_esc(item['kind'])} — "
+            f"<strong>{_esc(item['classification'])}</strong>; "
+            f"source {_esc(item.get('source_url') or item.get('artifact'))}; "
+            f"revision {_esc(item.get('revision') or '—')}; license {_esc(item['license'])}; "
+            f"{_esc(item['description'])}</li>"
+            for item in manifest["inputs"]
+        )
+        blocks.append(
+            f"<h3>{_esc(side)}</h3><p><strong>{_esc(manifest['claim_level'])}</strong>: "
+            f"{_esc(manifest['claim'])}</p><p>{_esc(manifest['limitations'])}</p><ul>{inputs}</ul>"
+        )
+    return (
+        '<section id="provenance"><h2>Evidence provenance and claim boundary</h2>'
+        + "".join(blocks)
+        + "</section>"
+    )
+
+
 def render_comparison(comparison: Mapping[str, Any]) -> str:
     changes = comparison.get("changes", [])
     rows = []
@@ -79,6 +114,7 @@ def render_comparison(comparison: Mapping[str, Any]) -> str:
         f"<p>Overall first divergence: {overall}</p>"
         f"<p>First observable runtime divergence: {first_link}</p>"
         f"<p>Left: <code>{_esc(comparison.get('left'))}</code><br>Right: <code>{_esc(comparison.get('right'))}</code></p>"
+        f"{_provenance(comparison)}"
         f"<h2>Pre-run input differences</h2><ul>{input_rows}</ul>"
         "<h2>Chronological runtime differences</h2><table><thead><tr><th>#</th><th>change</th>"
         "<th>alignment</th><th>left</th><th>right</th><th>field differences</th></tr></thead>"

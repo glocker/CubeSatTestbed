@@ -22,6 +22,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Added deterministic schema-v1 run records (`run --record`, case `--record-dir`)
   and `compare` for input differences, aligned events and the first observable
   divergence, with JSON, quiet and self-contained HTML output.
+- Added mandatory case provenance: material inputs are classified as measured,
+  independently verified, public, synthetic or assumed; CLI, JSON, run records and
+  HTML enforce and render explicit claim boundaries and per-input sources/licenses.
 
 ## [1.2.0] - 2026-12-15
 

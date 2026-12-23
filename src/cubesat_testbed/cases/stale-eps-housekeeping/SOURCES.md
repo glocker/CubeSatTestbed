@@ -1,5 +1,8 @@
 # Sources and assumptions
 
+The `[provenance]` section of `case.toml` is the canonical machine-validated
+manifest. This note explains it in prose; it does not upgrade any classification.
+
 - Synthetic model and layout by CubeSatTestbed (Apache-2.0). No mission measurements,
   spacecraft software or captured frames. Built-in `generic_eps`, `obc_peer` and
   `simple_payload` models, not a battery chemistry model or a flight qualification.

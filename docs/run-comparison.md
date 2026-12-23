@@ -3,7 +3,9 @@
 A run record is the stable, machine-readable counterpart of the trace and HTML
 report. It contains effective setup, scenario and OBC rules; source hashes; virtual
 timestamps; raw frames and decoded fields; drops, bus faults, scenario steps and
-assertions. It contains no wall-clock timestamp or random identifier.
+assertions. Packaged case records also carry the complete evidence provenance and
+claim boundary, which comparison JSON/HTML preserves. Records contain no wall-clock
+timestamp or random identifier.
 
 ```sh
 cubesat-testbed run --config setup.toml --scenario scenario.yaml --record run.json

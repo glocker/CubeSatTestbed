@@ -15,7 +15,7 @@ from __future__ import annotations
 from html import escape
 from importlib import metadata
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from cubesat_testbed.report.recorder import (
     RecordedAssertion,
@@ -233,6 +233,53 @@ def _frame_link(frame_id: int | None) -> str:
     if frame_id is None:
         return '<span class="muted">signal never seen on the bus</span>'
     return f'<a href="#f{frame_id}">frame #{frame_id}</a>'
+
+
+def _provenance_section(recorder: RunRecorder) -> str:
+    provenance = recorder.case_provenance
+    if provenance is None:
+        return ""
+    claim_level = str(provenance["claim_level"])
+    label = {
+        "integration_risk": "Integration risk",
+        "reproduced_published_incident": "Reproduced published incident",
+        "independently_predicted_defect": "Independently predicted defect",
+    }[claim_level]
+    rows: list[str] = []
+    for item in cast("list[dict[str, object]]", provenance["inputs"]):
+        url = item.get("source_url")
+        artifact = item.get("artifact")
+        source = (
+            f'<a href="{_esc(url)}">{_esc(url)}</a>'
+            if url is not None
+            else f"<code>{_esc(artifact)}</code>"
+        )
+        rows.append(
+            f"<tr><td><code>{_esc(item['id'])}</code></td><td>{_esc(item['kind'])}</td>"
+            f"<td><strong>{_esc(item['classification'])}</strong></td><td>{source}</td>"
+            f"<td>{_esc(item.get('revision') or '—')}</td><td>{_esc(item['license'])}</td>"
+            f"<td>{_esc(item['description'])}</td></tr>"
+        )
+    claim_source = ""
+    if provenance.get("claim_source_url") is not None:
+        claim_source = (
+            f'<p>Claim source: <a href="{_esc(provenance["claim_source_url"])}">'
+            f"{_esc(provenance['claim_source_url'])}</a>, "
+            f"revision {_esc(provenance['claim_source_revision'])}</p>"
+        )
+    return (
+        '<section id="provenance"><h2>Evidence provenance and claim boundary</h2>'
+        f'<p><span class="chip">{_esc(claim_level)}</span> <strong>{_esc(label)}</strong></p>'
+        f"<p><strong>Claim:</strong> {_esc(provenance['claim'])}</p>"
+        f'<div class="note"><strong>Limitations:</strong> {_esc(provenance["limitations"])}</div>'
+        f"{claim_source}"
+        "<table><thead><tr><th>input</th><th>kind</th><th>classification</th><th>source</th>"
+        "<th>revision</th><th>license</th><th>description</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>"
+        '<p class="muted">Measured, independently verified or public artifacts support only '
+        "their stated input. A real wire layout combined with synthetic behavior does not prove "
+        "a defect in a named spacecraft or flight software.</p></section>"
+    )
 
 
 def _case_evidence(recorder: RunRecorder) -> str:
@@ -653,6 +700,7 @@ def render_report(
             description,
             f'<div class="summary">{"".join(summary)}</div>',
             error_box,
+            _provenance_section(recorder),
             _case_evidence(recorder),
             _assertions_section(recorder),
             _setup_section(recorder),

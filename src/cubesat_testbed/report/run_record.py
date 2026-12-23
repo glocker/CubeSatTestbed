@@ -94,11 +94,16 @@ def build_run_record(
     setup = _normalize(recorder.setup)
     scenario = _normalize(recorder.scenario)
     rules = _normalize(effective_rules)
+    provenance = _normalize(recorder.case_provenance)
     events = [_event_payload(event) for event in recorder.events]
     inputs = {
         "setup": {"effective_sha256": _sha256(setup), "effective": setup},
         "scenario": {"effective_sha256": _sha256(scenario), "effective": scenario},
         "rules": {"effective_sha256": _sha256(rules), "effective": rules},
+        "case_provenance": {
+            "effective_sha256": _sha256(provenance),
+            "effective": provenance,
+        },
         "source_sha256": dict(sorted((source_hashes or {}).items())),
     }
     failed = sum(not item.passed for item in result.assertions)
@@ -199,6 +204,10 @@ def compare_run_records(left: Mapping[str, Any], right: Mapping[str, Any]) -> di
         "causality_note": _CAUSALITY_NOTE,
         "left": _record_label(left),
         "right": _record_label(right),
+        "provenance": {
+            "left": left["inputs"].get("case_provenance", {}).get("effective"),
+            "right": right["inputs"].get("case_provenance", {}).get("effective"),
+        },
         "input_differences": input_differences,
         "first_divergence": first_divergence,
         "first_observable_divergence": first,

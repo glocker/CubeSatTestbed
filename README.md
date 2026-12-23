@@ -116,7 +116,9 @@ and late command. The linked `fixed.html` shows the same loss with a freshness
 policy. The [CI workflow](https://github.com/glocker/CubeSatTestbed/actions/workflows/ci.yml)
 also generates the `stale-eps-housekeeping` artifact. The complete case returns 0 only
 when the expected PASS / FAIL / PASS is reproduced. This is a synthetic case,
-not a mission incident. [Copy it and adapt it for CI](docs/case-studies.md).
+not a mission incident. Its machine-validated [evidence provenance](docs/evidence-provenance.md)
+classifies protocol evidence separately from synthetic models and assumptions.
+[Copy it and adapt it for CI](docs/case-studies.md).
 
 To keep evidence from any run and find its first observable difference later:
 

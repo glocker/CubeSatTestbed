@@ -37,6 +37,16 @@ def check_wheel(directory: Path) -> None:
         assert html == {path.name: path.read_bytes() for path in reports.glob("*.html")}
         result = json.loads(first)
         assert result["reproduced"], result
+        provenance = result["provenance"]
+        assert provenance["claim_level"] == "integration_risk"
+        assert {item["kind"] for item in provenance["inputs"]} >= {
+            "protocol_revision",
+            "layout_source",
+            "packet_bytes",
+            "model_origin",
+            "thresholds",
+            "fault_timing",
+        }
         assert {key: run["exit_code"] for key, run in result["runs"].items()} == {
             "baseline": 0,
             "failure": 1,
@@ -50,6 +60,8 @@ def check_wheel(directory: Path) -> None:
             assert failure["lost_fragment"]["facts"]["baseline_rx_frame"]
             assert failure["power_off"]["time"] == 3_000_000
             assert fixed["power_off"]["time"] == 2_500_000
+            assert b"Evidence provenance and claim boundary" in html["baseline.html"]
+            assert b"integration_risk" in html["failure.html"]
             assert b"First observable runtime divergence" in html["baseline-vs-failure.html"]
             assert b"not infer causality" in html["failure-vs-fixed.html"]
             compared = subprocess.run(
