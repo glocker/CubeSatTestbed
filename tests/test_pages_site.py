@@ -89,7 +89,8 @@ def test_public_failure_links_assertion_to_its_recorded_evidence_frame(tmp_path:
 def test_pages_workflow_deploys_only_generated_static_output() -> None:
     workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     assert "docs/pages/build.sh" in workflow
-    assert "actions/configure-pages@v5" in workflow and "enablement: true" in workflow
+    assert "actions/configure-pages@v5" in workflow
+    assert "enablement: true" not in workflow
     assert "actions/upload-pages-artifact@v3" in workflow
     assert "path: build/pages-site" in workflow
     assert "actions/deploy-pages@v4" in workflow
