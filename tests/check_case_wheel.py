@@ -13,9 +13,9 @@ def check_wheel(directory: Path) -> None:
     env = dict(os.environ)
     env.pop("PYTHONPATH", None)
 
-    def cli(*args: str) -> str:
+    def command(*args: str) -> str:
         return subprocess.run(
-            [executable, "case", *args],
+            [executable, *args],
             cwd=directory,
             env=env,
             check=True,
@@ -24,6 +24,10 @@ def check_wheel(directory: Path) -> None:
             timeout=30,
         ).stdout
 
+    def cli(*args: str) -> str:
+        return command("case", *args)
+
+    command("run", "--example", "default", "--quiet")
     names = [line.split()[0] for line in cli("list").splitlines()]
     assert "stale-eps-housekeeping" in names
     for name in names:
@@ -54,6 +58,29 @@ def check_wheel(directory: Path) -> None:
         }
         assert len(html) == (5 if name == "stale-eps-housekeeping" else 3)
         if name == "stale-eps-housekeeping":
+            copied = directory / name
+            imported = copied / "imported-housekeeping.toml"
+            command(
+                "import-layout",
+                "csv",
+                str(copied / "housekeeping.csv"),
+                "--node",
+                "eps",
+                "--packet",
+                "housekeeping",
+                "--source-port",
+                "20",
+                "--destination-port",
+                "20",
+                "--to",
+                "obc",
+                "--output",
+                str(imported),
+            )
+            packet_section = imported.read_text(encoding="utf-8")
+            assert packet_section.startswith("[nodes.eps.packets.housekeeping]")
+            assert (copied / "setup.toml").read_text(encoding="utf-8").endswith(packet_section)
+
             failure = result["runs"]["failure"]["evidence"]
             fixed = result["runs"]["fixed"]["evidence"]
             assert failure["lost_fragment"] == fixed["lost_fragment"]
