@@ -7,6 +7,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-25
+
+Detailed release notes and the outcome-first workflow are in the
+[1.3.0 release notes](docs/releases/1.3.0/README.md) and
+[1.3.0 walkthrough](docs/releases/1.3.0/walkthrough.md).
+
 ### Added
 
 - Added `cubesat-testbed import-layout` for fixed Kaitai Struct, documented ICD CSV and XTCE

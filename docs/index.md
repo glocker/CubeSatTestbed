@@ -28,7 +28,7 @@ assumptions](evidence-provenance.md).
 ## Reproduce it
 
 ```sh
-pip install cubesat-testbed
+pip install cubesat-testbed==1.3.0
 cubesat-testbed case run stale-eps-housekeeping --html-dir reports
 ```
 
@@ -36,9 +36,11 @@ The package contains the setup, scenarios, rules, ICD CSV and expected summaries
 No repository checkout or hardware is needed. The run uses virtual time and a fixed
 fault seed, so repeated runs produce byte-identical evidence.
 
-To adapt the case, [copy it, replace the model and layout, and keep it as a CI
-regression](case-studies.md). Existing Kaitai Struct, ICD CSV and XTCE layouts can
-be converted with [`import-layout`](import-layouts.md).
+Follow the [1.3.0 walkthrough](releases/1.3.0/walkthrough.md) for the complete
+import → case run → first divergence → fixed regression path. To adapt the case,
+[copy it, replace the model and layout, and keep it as a CI regression](case-studies.md).
+Existing Kaitai Struct, ICD CSV and XTCE layouts can be converted with
+[`import-layout`](import-layouts.md).
 
 ## What the tool is for
 

@@ -32,6 +32,8 @@ def test_pages_build_publishes_docs_and_generated_evidence(tmp_path: Path) -> No
         "import-layouts/index.html",
         "write-your-module/index.html",
         "reports/index.html",
+        "releases/1.3.0/index.html",
+        "releases/1.3.0/walkthrough/index.html",
         "reports/sample/pass.html",
         "reports/sample/fail.html",
         "reports/stale-eps-housekeeping/baseline.html",
@@ -46,7 +48,8 @@ def test_pages_build_publishes_docs_and_generated_evidence(tmp_path: Path) -> No
 
     landing = (site / "index.html").read_text(encoding="utf-8")
     assert "See the integration failure before installing the tool" in landing
-    assert "pip install cubesat-testbed" in landing
+    assert "pip install cubesat-testbed==1.3.0" in landing
+    assert "1.3.0 walkthrough" in landing
     permanent = set(
         re.findall(r'href="(https://glocker\.github\.io/CubeSatTestbed/[^"#]+)', landing)
     )

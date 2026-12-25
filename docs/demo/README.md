@@ -23,18 +23,20 @@ frame size from the terminal it runs in (3.x is passed `--cols`/`--rows`).
 
 ## What the recording has to show
 
-Two things are the point of the demo and should survive any edit:
+Four things are the point of the demo and should survive any edit:
 
-- **The wire trace.** The strongest claim this project makes is that an
-  assertion only ever observes telemetry by decoding a frame that crossed the
-  bus. `--trace` is what makes that visible, including the OBC's own
-  low-battery command as bytes.
-- **A deliberate failure with a non-zero exit code.** A demo where everything
-  passes says nothing about whether the tool would catch a regression. The
-  script breaks the injected battery level so the FDIR rule never trips, and
-  the assertion fails with the observed value — which is exactly what CI sees.
+- **The result comes first.** The installed wheel discovers and reproduces the
+  packaged stale-EPS executable case before explaining generic framework features.
+- **The synthetic boundary is explicit.** The recording calls this an integration-risk
+  model, not a mission incident or real-spacecraft defect.
+- **The wire evidence is visible.** `--trace` shows the attempted CFP2 `fc=1`
+  fragment and the receiver's `frame_lost` report; assertions do not read hidden
+  Python model state.
+- **Failure, divergence and fixed regression are distinct.** The deliberate
+  failure exits 1, comparison reports chronology without claiming automatic cause,
+  and the copied fixed scenario exits 0 through the ordinary runtime.
 
-## Record the 1.2.0 wheel on the virtual machine
+## Record the 1.3.0 wheel on the virtual machine
 
 Record the artifact that will be published, not the older package currently on PyPI and not a
 moving Git branch. From a real terminal on the virtual machine:
@@ -43,22 +45,23 @@ moving Git branch. From a real terminal on the virtual machine:
 cd ~/CubesatTestbed
 rm -rf dist
 uv build
-ls -lh dist/cubesat_testbed-1.2.0-py3-none-any.whl
+ls -lh dist/cubesat_testbed-1.3.0-py3-none-any.whl
 ```
 
 Run the scripted session once without recording so an installation or output problem does not
 waste a cast:
 
 ```sh
-INSTALL_SPEC="$PWD/dist/cubesat_testbed-1.2.0-py3-none-any.whl" docs/demo/demo.sh
+INSTALL_SPEC="$PWD/dist/cubesat_testbed-1.3.0-py3-none-any.whl" docs/demo/demo.sh
 ```
 
-The last scenario is deliberately expected to fail with exit code 1; that is part of the demo.
-If the output is correct, size an interactive terminal to roughly 100 columns by 30 rows and
+The single failure variant and comparison are deliberately expected to exit 1; the script
+continues to the fixed regression, which must exit 0. If the output is correct, size an
+interactive terminal to roughly 100 columns by 30 rows and
 record it:
 
 ```sh
-INSTALL_SPEC="$PWD/dist/cubesat_testbed-1.2.0-py3-none-any.whl" docs/demo/record.sh
+INSTALL_SPEC="$PWD/dist/cubesat_testbed-1.3.0-py3-none-any.whl" docs/demo/record.sh
 cp docs/demo/demo.gif docs/images/demo.gif
 git diff --stat -- docs/images/demo.gif
 git status --short

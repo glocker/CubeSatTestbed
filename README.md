@@ -5,15 +5,51 @@
 [![Python](https://img.shields.io/pypi/pyversions/cubesat-testbed)](https://pypi.org/project/cubesat-testbed/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-A modular CubeSat subsystem emulation and hardware-in-the-loop test framework.
+Deterministic executable integration cases for CubeSat subsystems, with the same
+engine extending to software peers and hardware-in-the-loop.
 
-![Project scheme](https://raw.githubusercontent.com/glocker/CubeSatTestbed/main/docs/images/scheme.png)
-
-**Status:** 1.2.0 is the current product version. See the
-[1.2.0 release notes](docs/releases/1.2.0/README.md),
+**Status:** 1.3.0 is the current product version. See the
+[1.3.0 release notes](docs/releases/1.3.0/README.md), the executable
+[1.3.0 walkthrough](docs/releases/1.3.0/walkthrough.md),
 [`CHANGELOG.md`](CHANGELOG.md), and [`docs/roadmap.md`](docs/roadmap.md).
 
-**See the result first:** open the permanent [stale-EPS failure report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/failure.html), follow the dropped CSP fragment to the failed shutdown invariant, then compare the [fixed report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/fixed.html). No install or GitHub sign-in is required.
+## Start with the result
+
+One lost CSP fragment leaves the modeled OBC using stale EPS housekeeping, so a
+modeled payload-shutdown deadline fails. Open the permanent
+[stale-EPS failure report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/failure.html),
+follow **Dropped fragment** to CFP2 `fc=1`, then compare the
+[fixed report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/fixed.html),
+where a freshness policy shuts the payload down before the deadline.
+No install or GitHub sign-in is required.
+
+This is a **synthetic integration-risk case**, not a flight incident, qualification
+result or claim about a real spacecraft. Its reports classify the pinned protocol
+evidence separately from synthetic models and assumptions.
+
+## Reproduce and adapt the executable case
+
+```sh
+pip install cubesat-testbed==1.3.0
+cubesat-testbed case run stale-eps-housekeeping \
+  --record-dir records --html-dir reports
+```
+
+The package contains the setup, scenarios, rules, source ICD CSV, provenance and
+expected PASS / FAIL / PASS summaries. Find the first observable runtime difference
+without claiming automatic causality:
+
+```sh
+cubesat-testbed compare --case stale-eps-housekeeping baseline failure \
+  --html reports/baseline-vs-failure.html
+```
+
+A comparison that finds differences exits 1. Follow the
+[1.3.0 walkthrough](docs/releases/1.3.0/walkthrough.md) to import a Kaitai, ICD CSV
+or XTCE layout, inspect the failure, compare the fix and keep an editable copied case
+as a normal CI regression.
+
+![Project scheme](https://raw.githubusercontent.com/glocker/CubeSatTestbed/main/docs/images/scheme.png)
 
 ## What this is
 
@@ -59,10 +95,10 @@ includes permanent [passing and deliberately failing HTML reports](https://glock
 
 ![Demo of a full run](https://raw.githubusercontent.com/glocker/CubeSatTestbed/main/docs/images/demo.gif)
 
-One run end to end: install, a PASS with its exit code, the wire trace proving
-assertions read frames off the bus, a thermal module closing a heater loop, and
-a deliberate failure exiting 1. The scripted commands match 1.2.0; the cast
-itself is re-recordable from [`docs/demo/`](docs/demo/).
+The release demo starts from the synthetic stale-EPS finding, follows its wire
+evidence and first divergence, and finishes with the fixed regression passing. The
+scripted commands exercise the 1.3.0 wheel; the cast is reproducible from
+[`docs/demo/`](docs/demo/).
 
 ```sh
 pip install cubesat-testbed
@@ -100,33 +136,6 @@ thermal-heater    an OBC heater loop closing over the bus; companion to docs/wri
 Working on the testbed itself instead of with it? See
 [`CONTRIBUTING.md`](CONTRIBUTING.md) — the development flow is `uv sync --extra
 dev` from a clone, and `uv run cubesat-testbed ...` for every command below.
-
-## Reproduce an investigation (unreleased)
-
-One lost CAN fragment leaves the OBC reading 8 V when the simulated EPS is sending
-5 V. Reproduce the intact, failing and fixed runs from the current checkout:
-
-```sh
-uv run cubesat-testbed case list
-uv run cubesat-testbed case show stale-eps-housekeeping
-uv run cubesat-testbed case run stale-eps-housekeeping --html-dir reports
-```
-
-Open the public [failure report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/failure.html) and follow the dropped fragment to the stale sample and late command. The linked [fixed report](https://glocker.github.io/CubeSatTestbed/reports/stale-eps-housekeeping/fixed.html) shows the same loss with a freshness policy. The [CI workflow](https://github.com/glocker/CubeSatTestbed/actions/workflows/ci.yml) also keeps a short-lived downloadable artifact. The complete case returns 0 only
-when the expected PASS / FAIL / PASS is reproduced. This is a synthetic case,
-not a mission incident. Its machine-validated [evidence provenance](docs/evidence-provenance.md)
-classifies protocol evidence separately from synthetic models and assumptions.
-[Copy it and adapt it for CI](docs/case-studies.md).
-
-To keep evidence from any run and find its first observable difference later:
-
-```sh
-uv run cubesat-testbed run --config setup.toml --scenario scenario.yaml --record run.json
-uv run cubesat-testbed compare baseline.json run.json --html comparison.html
-```
-
-Comparison reports chronology and explicit frame provenance, not inferred root
-cause. See [run records and deterministic comparison](docs/run-comparison.md).
 
 ## Walkthrough: your first scenario
 
@@ -420,6 +429,8 @@ an issue describing the use case is useful on its own.
 - [CSP golden vectors](tests/golden_vectors/README.md)
 - [Roadmap](docs/roadmap.md)
 - [Contributing](CONTRIBUTING.md)
+- [1.3.0 release notes](docs/releases/1.3.0/README.md)
+- [1.3.0 walkthrough](docs/releases/1.3.0/walkthrough.md)
 - [1.2.0 release notes](docs/releases/1.2.0/README.md)
 - [Changelog](CHANGELOG.md)
 

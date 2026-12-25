@@ -5,9 +5,9 @@
 # Running it directly also works and is the fastest way to iterate on the
 # script without recording anything.
 #
-# Deliberately not `set -e`: the last step is *supposed* to fail, and its
-# non-zero exit code is the point of the demo.
-set -u
+# Expected failures are checked explicitly so an unexpected PASS or a broken
+# fixed regression cannot be recorded as a successful demo.
+set -uo pipefail
 
 # By default this demonstrates the published package. Before a release, point
 # INSTALL_SPEC at the locally built wheel so the recording exercises the exact
@@ -39,39 +39,48 @@ type_cmd() {
     sleep 0.35
 }
 
-run() {
-    type_cmd "$1"
-    eval "$1"
+run_expect() {
+    local expected="$1"
+    local command="$2"
+    local show_status="${3:-}"
+    type_cmd "$command"
+    eval "$command"
+    local status="$?"
+    if [[ "$expected" != "$status" ]]; then
+        printf 'expected exit=%s, got exit=%s\n' "$expected" "$status" >&2
+        exit 1
+    fi
+    if [[ "$expected" != "0" || "$show_status" == "show" ]]; then
+        printf 'exit=%s\n' "$status"
+    fi
     sleep "$PAUSE"
+}
+
+run() {
+    run_expect 0 "$1"
 }
 
 WORKDIR="$(mktemp -d)"
 cd "$WORKDIR"
 
-say "A CubeSat subsystem testbed: deterministic scenarios over a real CSP/CAN bus."
-say "Install it into a clean virtualenv."
+say "Start with a synthetic integration finding, not framework configuration."
+say "Install the exact 1.3.0 artifact into a clean virtualenv."
 run "python3 -m venv .venv && . .venv/bin/activate && pip install -q $INSTALL_SPEC"
-run "cubesat-testbed init --list"
+run "cubesat-testbed case list"
 
-say "Copy a packaged example out and run it: setup, scenario, PASS, exit code."
-run "cubesat-testbed init demo && cd demo"
-run "cubesat-testbed run -c setup.toml -s scenario.yaml; echo exit=\$?"
+say "This is an integration-risk model, not a real mission incident."
+say "Reproduce intact, failing and fixed runs from the installed wheel."
+run "cubesat-testbed case run stale-eps-housekeeping --html-dir reports | grep -E 'CASE |SUMMARY |First RX difference|shutdown_deadline'"
 
-say "Assertions never read Python state -- they decode frames off the bus."
-say "--trace prints every frame that actually crossed it."
-run "cubesat-testbed run --example default --trace 2>&1 | head -8"
+say "The trace shows the attempted CFP2 fc=1 frame and the reported frame loss."
+run_expect 1 "cubesat-testbed case run stale-eps-housekeeping --variant failure --trace --quiet 2>&1 | grep -E 't=2000000.*(cfp=more.*fc=1|action=drop|frame_lost)'"
 
-say "And the OBC's low-battery decision is on that same bus, as real bytes:"
-run "cubesat-testbed run --example default --trace 2>&1 | grep command | head -2"
+say "Compare deterministic runs: chronology and frame provenance, not guessed cause."
+run_expect 1 "cubesat-testbed compare --case stale-eps-housekeeping baseline failure | sed -n '1,8p'"
 
-say "Subsystem behaviour lives in modules. Here a thermal node and an OBC"
-say "rule close a heater control loop entirely over that same bus."
-run "cubesat-testbed run --example thermal-heater"
+say "Copy ordinary inputs and keep the freshness policy as a CI regression."
+run "cubesat-testbed case show stale-eps-housekeeping --copy-to regression >/dev/null"
+run_expect 0 "cubesat-testbed run --config regression/setup.toml --scenario regression/lost-fragment.yaml --rules regression/fixed.toml | grep -E 'shutdown_deadline|SUMMARY'" show
 
-say "Now break it on purpose: inject a battery level that never trips the rule."
-say "The FDIR logic then never sheds the payload -- and the test must catch that."
-run "sed -i s/value:\\ 25/value:\\ 95/ scenario.yaml"
-run "cubesat-testbed run -c setup.toml -s scenario.yaml; echo exit=\$?"
-
-say "FAIL, with the observed value, and exit code 1. That is what CI sees."
+say "The same lost fragment now ends in PASS. Replace the model and layout with yours."
 sleep 2

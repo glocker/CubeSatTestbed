@@ -1,6 +1,6 @@
 # Roadmap
 
-**Current status:** 1.2.0 is the current product version. See
+**Current status:** 1.3.0 is the current product version. See
 [`CHANGELOG.md`](https://github.com/glocker/CubeSatTestbed/blob/main/CHANGELOG.md) for release contents and the
 [`docs/product-guide.md`](product-guide.md) for the current scope.
 
@@ -62,10 +62,21 @@
       replies observed on the bus.
 - [x] **libcsp interoperability coverage.** CSP v1 and v2 exchanges over CAN,
       KISS and ZeroMQ are exercised against the pinned libcsp implementation.
+
+## Shipped in v1.3.0
+
 - [x] **Layout import.** Fixed Kaitai Struct, documented ICD CSV and XTCE layouts
       convert into editable packet TOML with explicit unsupported-field errors.
-- [x] **Outcome-first case evidence.** The packaged stale-EPS case provides
-      baseline/failure/fixed reports, deterministic comparison and provenance.
+- [x] **Executable case contract.** Packaged investigations carry versioned
+      narrative, source, setup, scenario, expected-summary and provenance resources
+      and run from an installed wheel.
+- [x] **Stale-EPS integration case.** A synthetic baseline/failure/fixed result links
+      a lost CFP2 fragment, stale OBC sample, missed shutdown deadline and freshness fix.
+- [x] **Deterministic run comparison.** Stable run records and aligned comparison
+      identify input differences and the first observable runtime divergence without
+      claiming automatic causality.
+- [x] **Evidence provenance.** Cases classify protocol evidence, public inputs,
+      synthetic models and assumptions and carry those boundaries into every report.
 - [x] **Public documentation and reports.** GitHub Pages publishes the docs and
       CI-regenerated reports at permanent anonymous URLs.
 

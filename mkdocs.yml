@@ -19,6 +19,9 @@ nav:
   - Write a module: write-your-module.md
   - Roadmap: roadmap.md
   - Release notes:
+      - 1.3.0:
+          - Overview: releases/1.3.0/README.md
+          - Walkthrough: releases/1.3.0/walkthrough.md
       - 1.2.0: releases/1.2.0/README.md
 markdown_extensions:
   - admonition
