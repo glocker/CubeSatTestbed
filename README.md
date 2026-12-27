@@ -5,8 +5,8 @@
 [![Python](https://img.shields.io/pypi/pyversions/cubesat-testbed)](https://pypi.org/project/cubesat-testbed/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-Deterministic executable integration cases for CubeSat subsystems, with the same
-engine extending to software peers and hardware-in-the-loop.
+A small deterministic CSP integration-case runner: turn one interface risk into a
+reproducible baseline / failure / fixed regression with wire evidence and provenance.
 
 **Status:** 1.3.0 is the current product version. See the
 [1.3.0 release notes](docs/releases/1.3.0/README.md), the executable
@@ -26,6 +26,13 @@ No install or GitHub sign-in is required.
 This is a **synthetic integration-risk case**, not a flight incident, qualification
 result or claim about a real spacecraft. Its reports classify the pinned protocol
 evidence separately from synthetic models and assumptions.
+
+A separate repository-owned [SUCHAI interoperability check](research/suchai-interop/README.md)
+runs pinned public CubeSat flight software over CSP v1/ZeroMQ. It reproduces the
+[known legacy libcsp v1/ZMQ compatibility class](https://github.com/libcsp/libcsp/issues/724),
+preserves the direct failure, and verifies an explicit adapter across ping, command and
+telemetry paths. It is an external-FSW regression check, not a novel libcsp finding or a
+claim about a flight image or spacecraft incident.
 
 ## Reproduce and adapt the executable case
 
@@ -49,43 +56,43 @@ A comparison that finds differences exits 1. Follow the
 or XTCE layout, inspect the failure, compare the fix and keep an editable copied case
 as a normal CI regression.
 
-![Project scheme](https://raw.githubusercontent.com/glocker/CubeSatTestbed/main/docs/images/scheme.png)
 
 ## What this is
 
-The framework is built around a **Device Under Test (DUT)** concept: any
-subsystem (OBC, EPS, ADCS, payload, ...) can be connected as real hardware,
-while every other subsystem it talks to is replaced by a configurable
-software peer. Switching which node is real and which is simulated is a
-config change, not a code change.
+CubeSatTestbed runs small, versioned CSP integration cases. A case connects a subsystem or
+software peer to protocol-accurate simulated peers, applies controlled inputs or bus faults,
+and preserves the chain from raw frame to receiver-visible state, changed decision and
+system invariant. The result is a reviewable baseline / failure / fixed artifact that can
+run in CI before the full spacecraft stack or hardware exists.
+
+Real software and a real SocketCAN bus can be attached to the same case as optional evidence
+sources. They are deployment adapters, not a separate runtime and not a claim that
+CubeSatTestbed is a full HIL laboratory platform.
 
 ## Why
 
-- Commercial subsystem simulators are proprietary and tied to specific
-  hardware.
-- Full mission simulators are often too heavy for focused subsystem
-  verification.
-- Hardcoded stubs inside flight code do not exercise the real bus and do not
-  produce scenario-level PASS/FAIL results.
+- A throwaway `fake_eps.py` is fast to write but usually has one scenario, weak timing,
+  little protocol evidence and no durable regression once its author leaves.
+- Full mission simulators and HIL laboratories solve a broader problem and are too heavy for
+  one focused subsystem-interface risk.
+- Packet tools can show malformed bytes, but do not connect a controlled fault to the state
+  seen by the receiver, its next command and a system-level assertion.
 
 ## Core ideas
 
-1. **Universal engine, not universal subsystem models.** No single "generic
-   EPS" can faithfully stand in for every real EPS board. The universal part
-   is the engine: DUT/peer selection, protocol and transport adapters,
-   deterministic scenario execution, fault injection and assertions. Concrete
-   subsystem behavior lives in modules — including yours: a module registered
-   from your own package is nameable in setup TOML, tunable, ticked and
-   observed over the bus exactly like the built-in ones. See
-   [`docs/write-your-module.md`](docs/write-your-module.md).
-2. **DUT + switchable node modes.** Every node is `simulated` (a module
-   inside `cubesat_testbed` emulates the subsystem), `software` (an external
-   implementation runs as a peer), or `hardware` (a real board through a bus
-   adapter).
-3. **Deterministic scenarios with PASS/FAIL reports.** Scenarios are
-   declarative YAML scripts: inject a fault, wait in virtual time, send a
-   command, assert telemetry. The runner is built on virtual time and
-   produces a PASS/FAIL report per assertion.
+1. **Case as evidence.** A useful case contains inputs, protocol/layout sources, scenarios,
+   raw frames, assertions, provenance and an explicit claim boundary. HTML, JSON and JUnit
+   are views of that evidence, not the product by themselves.
+2. **Deterministic fault-to-invariant regression.** Virtual time, seeded faults, exact frame
+   identity and first-observable-divergence comparison make repeated runs byte-reviewable.
+   Reports preserve chronology; they do not claim automatic root-cause inference.
+3. **Protocol-accurate peers, not universal spacecraft models.** No generic EPS can faithfully
+   represent every board. Concrete behavior lives in small configurable modules, including
+   modules from your own package. See [`docs/write-your-module.md`](docs/write-your-module.md).
+4. **One case, bounded deployment adapters.** A node may be simulated, external software or a
+   real board through SocketCAN. External process management and HIL remain thin adapters;
+   mission control, lab equipment, dynamics and full-spacecraft orchestration are outside
+   the product.
 
 See [`docs/architecture.md`](docs/architecture.md) for the full layer
 breakdown. The [public documentation site](https://glocker.github.io/CubeSatTestbed/)
@@ -164,9 +171,9 @@ module_type = "simple_payload"
 address = 3
 ```
 
-- `mode = "simulated"` — this node runs entirely inside the testbed. Switch to
-  `"hardware"` later to point the same setup at a real board over SocketCAN —
-  no code changes.
+- `mode = "simulated"` — this node runs entirely inside the testbed. A mature case may later
+  point the same interface at a real board over SocketCAN; that is an optional deployment
+  mode, not a requirement for the first useful regression.
 - `address` — the node's CSP address on the bus.
 
 The behavior under test lives here:
@@ -337,10 +344,12 @@ byte-identical traces, and every fault is marked in `--trace`, the text and `--j
 output and the HTML report, never silent. In-memory transport only. See
 [`docs/product-guide.md`](docs/product-guide.md#bus-faults).
 
-## Hardware in the loop
+## Optional real-bus deployment
 
-Point the same scenario at a real bus: switch the node under test to
-`mode = "hardware"`, declare a SocketCAN transport, and run with `--realtime`.
+CubeSatTestbed is not a general HIL or laboratory-automation platform. When a case is already
+useful in deterministic simulation, you may deploy its CSP boundary against a real CAN bus:
+switch the node under test to `mode = "hardware"`, declare a SocketCAN transport, and run
+with `--realtime`.
 
 ```toml
 [transport]
@@ -356,7 +365,7 @@ cubesat-testbed init hil --example socketcan-hil
 cubesat-testbed run --realtime --config hil/setup.toml --scenario hil/scenario.yaml
 ```
 
-`--realtime` is what makes a HIL run work: without it the engine jumps
+`--realtime` is what makes a real-bus run work: without it the engine jumps
 straight through virtual time and a real board never gets wall-clock time to
 answer. A `socketcan` setup run without the flag therefore warns on `stderr`.
 Under `--realtime`, a scenario that waits `30s` really does take 30 seconds.
@@ -367,7 +376,7 @@ other real node) has to receive, name the receiver in the mapping with `to = "ob
 board's telemetry is matched whatever it is addressed to unless you name a node. Details in
 [`docs/product-guide.md`](docs/product-guide.md#who-a-telemetry-frame-is-addressed-to).
 
-Add `--trace` when a HIL run misbehaves: on SocketCAN the adapter never
+Add `--trace` when a real-bus run misbehaves: on SocketCAN the adapter never
 receives its own messages, so the trace is the only place both what the
 testbed sent and what the board answered show up side by side.
 
@@ -398,7 +407,7 @@ sudo ip link set up vcan0
 - Modules: Generic EPS, OBC Peer (rule engine), Simple Payload, RC thermal
   node -- plus your own, registered the same way the built-ins are
   ([`docs/write-your-module.md`](docs/write-your-module.md)).
-- Transports: in-memory (CI/tests), SocketCAN (Linux HIL), serial KISS (UART,
+- Transports: in-memory (CI/tests), SocketCAN (optional Linux real-bus deployment), serial KISS (UART,
   USB-serial or a pty) and ZeroMQ (a libcsp `zmqproxy` hub; needs the `zmq`
   extra: `pip install 'cubesat-testbed[zmq]'`).
 - Deterministic virtual-time engine, TOML setup + YAML scenarios, PASS/FAIL

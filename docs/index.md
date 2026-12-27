@@ -51,10 +51,10 @@ bus or complete flight stack exists. It replaces a one-off `fake_eps.py` with:
 - deterministic virtual-time scenarios;
 - explicit module and bus faults;
 - assertions over values actually decoded from the bus;
+- baseline / failure / fixed comparison with first observable divergence;
 - text, JSON, JUnit, run-record and self-contained HTML evidence;
-- switchable simulated, software-peer and hardware nodes.
+- provenance that separates measured protocol facts from model assumptions.
 
-It is a development and integration test tool, not a flight dynamics simulator or
-qualification environment.
-
-![CubeSatTestbed architecture](images/scheme.png)
+Real software peers and SocketCAN can be attached to a mature case as optional deployment
+adapters. CubeSatTestbed is not a mission-control system, packet-analysis GUI,
+full-spacecraft simulator, HIL laboratory platform or qualification environment.

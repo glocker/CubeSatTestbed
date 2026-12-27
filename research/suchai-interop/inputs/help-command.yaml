@@ -1,0 +1,8 @@
+name: CubeSatTestbed sends SUCHAI help on port 11
+steps:
+  - {action: wait, virtual_time: 2s}
+  - action: send_command
+    command: help
+    source: testbed
+    target: suchai
+  - {action: wait, virtual_time: 3s}

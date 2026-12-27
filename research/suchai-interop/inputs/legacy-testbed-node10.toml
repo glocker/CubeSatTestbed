@@ -1,0 +1,16 @@
+csp_protocol_version = 1
+
+[transport]
+type = "zmq"
+publish_endpoint = "tcp://127.0.0.1:8002"
+subscribe_endpoint = "tcp://127.0.0.1:8001"
+settle_seconds = 0.5
+
+[nodes.testbed]
+mode = "simulated"
+module_type = "obc_peer"
+address = 10
+
+[nodes.suchai]
+mode = "software"
+address = 1

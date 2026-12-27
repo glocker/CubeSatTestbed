@@ -1,0 +1,4 @@
+name: wait for an external SUCHAI peer
+steps:
+  - action: wait
+    virtual_time: 8s

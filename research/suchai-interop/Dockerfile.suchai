@@ -1,4 +1,8 @@
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS build
+
+ARG SUCHAI_REPOSITORY=https://gitlab.com/spel-uchile/flight-software/suchai-flight-software-v2.git
+ARG SUCHAI_REVISION=0112c75dbe3329065805a36fc9f4a56d30cc13cd
+ARG LIBCSP_REVISION=8665766a9ff2e362a423d9dd4e978c12a5d8bfb1
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -12,4 +16,37 @@ RUN apt-get update \
         python3-yaml \
     && rm -rf /var/lib/apt/lists/*
 
+RUN git clone --recursive "${SUCHAI_REPOSITORY}" /suchai \
+    && git -C /suchai checkout --detach "${SUCHAI_REVISION}" \
+    && git -C /suchai submodule update --init --recursive \
+    && test "$(git -C /suchai rev-parse HEAD)" = "${SUCHAI_REVISION}" \
+    && test "$(git -C /suchai/src/lib/libcsp rev-parse HEAD)" = "${LIBCSP_REVISION}"
+
 WORKDIR /suchai
+
+RUN cmake -B build-node1 -DAPP=simple -DSCH_COMM_NODE=1 \
+    && cmake --build build-node1 --parallel 2 \
+    && install -D build-node1/apps/simple/suchai-app /opt/suchai-node1 \
+    && cmake -B build-node10 -DAPP=simple -DSCH_COMM_NODE=10 \
+    && cmake --build build-node10 --parallel 2 \
+    && install -D build-node10/apps/simple/suchai-app /opt/suchai-node10 \
+    && sha256sum /opt/suchai-node1 /opt/suchai-node10 > /opt/suchai-binaries.sha256
+
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+
+ARG SUCHAI_REVISION=0112c75dbe3329065805a36fc9f4a56d30cc13cd
+ARG LIBCSP_REVISION=8665766a9ff2e362a423d9dd4e978c12a5d8bfb1
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libzmq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /opt/suchai-node1 /opt/suchai-node1
+COPY --from=build /opt/suchai-node10 /opt/suchai-node10
+COPY --from=build /opt/suchai-binaries.sha256 /opt/suchai-binaries.sha256
+
+LABEL org.opencontainers.image.source="https://gitlab.com/spel-uchile/flight-software/suchai-flight-software-v2" \
+      org.opencontainers.image.revision="${SUCHAI_REVISION}" \
+      io.cubesat-testbed.suchai-libcsp-revision="${LIBCSP_REVISION}"
+
+WORKDIR /work

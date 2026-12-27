@@ -1,0 +1,4 @@
+name: CubeSatTestbed node 10 pings SUCHAI node 1
+steps:
+  - {action: wait, virtual_time: 2s}
+  - {action: request, source: testbed, target: suchai, service: ping, timeout: 3s}
