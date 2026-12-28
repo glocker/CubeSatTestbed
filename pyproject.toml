@@ -1,7 +1,7 @@
 [project]
 name = "cubesat_testbed"
 version = "1.3.0"
-description = "Deterministic CubeSat subsystem integration cases and hardware-in-the-loop testbed"
+description = "Deterministic CSP integration cases with wire evidence and provenance"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
